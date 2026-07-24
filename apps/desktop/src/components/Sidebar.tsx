@@ -1,4 +1,5 @@
 import { NavLink } from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext";
 
 const links = [
   { to: "/", label: "Dashboard", mark: "01" },
@@ -6,9 +7,12 @@ const links = [
   { to: "/lessons", label: "Lessons", mark: "03" },
   { to: "/studio", label: "Content Studio", mark: "04" },
   { to: "/resources", label: "Student Resources", mark: "05" },
+  { to: "/dashboard", label: "Student Dashboard", mark: "06" },
 ];
 
 export default function Sidebar() {
+  const { user, logout } = useAuth();
+
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
@@ -30,7 +34,10 @@ export default function Sidebar() {
           </NavLink>
         ))}
       </nav>
-      <div className="sidebar-footer">Signed in as Ms. C. Matsika</div>
+      <div className="sidebar-footer">
+        <span>{user?.name ?? "Signed in"}</span>
+        <button onClick={logout} style={{ marginLeft: 8, background: "none", border: "none", color: "var(--amber-600)", cursor: "pointer", fontSize: 12, fontWeight: 600 }}>Logout</button>
+      </div>
     </aside>
   );
 }

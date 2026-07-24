@@ -1,5 +1,6 @@
 import { Router } from "express";
 import * as av from "../services/audio-video-repository.js";
+import * as media from "../services/media-pipeline.js";
 
 const router = Router();
 
@@ -161,6 +162,44 @@ router.get("/analytics/progress/:studentId", async (req, res) => {
   try {
     const progress = await av.getStudentProgress(req.params.studentId);
     res.json(progress);
+  } catch (err) {
+    res.status(500).json({ error: (err as Error).message });
+  }
+});
+
+router.get("/audio/:id/full", async (req, res) => {
+  try {
+    const overview = await media.getAudioOverviewWithScript(req.params.id);
+    if (!overview) return res.status(404).json({ error: "Audio overview not found" });
+    res.json(overview);
+  } catch (err) {
+    res.status(500).json({ error: (err as Error).message });
+  }
+});
+
+router.post("/audio/:id/render", async (req, res) => {
+  try {
+    const result = await media.generateAudioFromScript(req.params.id, req.body);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: (err as Error).message });
+  }
+});
+
+router.get("/video/:id/full", async (req, res) => {
+  try {
+    const overview = await media.getVideoOverviewWithStoryboard(req.params.id);
+    if (!overview) return res.status(404).json({ error: "Video overview not found" });
+    res.json(overview);
+  } catch (err) {
+    res.status(500).json({ error: (err as Error).message });
+  }
+});
+
+router.post("/video/:id/render", async (req, res) => {
+  try {
+    const result = await media.renderVideoFromStoryboard(req.params.id, req.body);
+    res.json(result);
   } catch (err) {
     res.status(500).json({ error: (err as Error).message });
   }

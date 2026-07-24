@@ -21,6 +21,8 @@ import audioVideoRouter from "./routes/audio-video.js";
 import generationJobsRouter from "./routes/generation-jobs.js";
 import promptTemplatesRouter from "./routes/prompt-templates.js";
 import reviewQueueRouter from "./routes/review-queue.js";
+import studentProgressRouter from "./routes/student-progress.js";
+import { initSocket } from "./services/websocket.js";
 import prisma from "./services/database.js";
 
 const app = express();
@@ -57,6 +59,9 @@ app.use("/api/v1/generation-jobs", generationJobsRouter);
 app.use("/api/v1/prompt-templates", promptTemplatesRouter);
 app.use("/api/v1/review-queue", reviewQueueRouter);
 
+// ── Phase 5 (student progress) ─────────────────────────────────────────
+app.use("/api/v1/progress", studentProgressRouter);
+
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
@@ -64,6 +69,8 @@ app.get("/health", (_req, res) => {
 const server = app.listen(PORT, () => {
   console.log(`Teacher Assistant API listening on http://localhost:${PORT}`);
 });
+
+initSocket(server);
 
 process.on("SIGTERM", async () => {
   await prisma.$disconnect();

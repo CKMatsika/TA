@@ -1,4 +1,5 @@
 import prisma from "./database.js";
+import { emitJobProgress, emitJobComplete, emitJobError } from "./websocket.js";
 
 export async function createJob(data: {
   userId: string;
@@ -55,6 +56,14 @@ export async function updateJobStatus(
       stage: status,
       message: extras?.error ?? `Status changed to ${status}`,
     },
+  });
+
+  emitJobProgress(id, {
+    jobId: id,
+    status,
+    progress: extras?.progress ?? 0,
+    stage: extras?.stage,
+    error: extras?.error,
   });
 
   return prisma.generationJob.findUnique({ where: { id } });
@@ -121,7 +130,7 @@ export async function completeJob(
   resultJson: string,
   usage?: { tokenInput?: number; tokenOutput?: number; estimatedCost?: number }
 ) {
-  return prisma.generationJob.update({
+  const job = await prisma.generationJob.update({
     where: { id },
     data: {
       status: "COMPLETE" as any,
@@ -136,10 +145,13 @@ export async function completeJob(
       },
     },
   });
+
+  emitJobComplete(id, { jobId: id, status: "COMPLETE", result: JSON.parse(resultJson) });
+  return job;
 }
 
 export async function failJob(id: string, error: string, errorDetails?: string) {
-  return prisma.generationJob.update({
+  const job = await prisma.generationJob.update({
     where: { id },
     data: {
       status: "FAILED" as any,
@@ -151,6 +163,9 @@ export async function failJob(id: string, error: string, errorDetails?: string) 
       },
     },
   });
+
+  emitJobError(id, { jobId: id, error });
+  return job;
 }
 
 export async function getNextQueuedJob() {
