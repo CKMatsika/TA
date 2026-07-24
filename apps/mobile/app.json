@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Teacher Assistant",
+    "slug": "teacher-assistant",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "backgroundColor": "#16231F"
+    },
+    "ios": { "supportsTablet": true },
+    "android": {},
+    "web": {}
+  }
+}

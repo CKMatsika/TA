@@ -1,0 +1,29 @@
+{
+  "name": "@teacher-assistant/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "main": "electron/main.ts",
+  "scripts": {
+    "dev": "concurrently \"vite\" \"npm:electron:dev\"",
+    "electron:dev": "wait-on http://localhost:5173 && cross-env NODE_ENV=development electron .",
+    "build": "vite build && tsc -p electron/tsconfig.json",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@teacher-assistant/shared": "*",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.23.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.1",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.2.1",
+    "concurrently": "^8.2.2",
+    "cross-env": "^7.0.3",
+    "electron": "^30.0.6",
+    "typescript": "^5.4.0",
+    "vite": "^5.2.10",
+    "wait-on": "^7.2.0"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "teacher-assistant",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Teacher Assistant — desktop, mobile, and backend monorepo",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:backend": "npm run dev --workspace apps/backend",
+    "dev:desktop": "npm run dev --workspace apps/desktop",
+    "dev:mobile": "npm run start --workspace apps/mobile",
+    "build:shared": "npm run build --workspace packages/shared",
+    "build:desktop": "npm run build --workspace apps/desktop"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

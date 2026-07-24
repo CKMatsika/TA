@@ -1,0 +1,350 @@
+/* Design tokens
+   Palette: chalkboard ink + chalk + pencil-shaving amber
+   — deliberately not the cream/terracotta or near-black/acid-green defaults.
+*/
+:root {
+  --ink-900: #16231f;   /* chalkboard */
+  --ink-800: #1f312b;
+  --ink-700: #2b463d;
+  --chalk-100: #f5f3ea;
+  --chalk-200: #e7e3d3;
+  --amber-500: #d99a3d;  /* pencil / chalk-dust accent */
+  --amber-600: #c07f26;
+  --line: rgba(245, 243, 234, 0.12);
+
+  --font-display: "Source Serif Pro", "Iowan Old Style", Georgia, serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--chalk-100);
+  color: var(--ink-900);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+button { font-family: inherit; cursor: pointer; }
+input { font-family: inherit; }
+
+.app-shell {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* Sidebar: chalkboard surface */
+.sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: var(--ink-900);
+  color: var(--chalk-100);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 24px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+
+.sidebar-brand-mark {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  background: var(--amber-500);
+  color: var(--ink-900);
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+}
+
+.sidebar-brand-name {
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 0.01em;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 8px;
+  border-radius: 6px;
+  color: rgba(245, 243, 234, 0.72);
+  text-decoration: none;
+  font-size: 14px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-link-mark {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--amber-500);
+  width: 18px;
+}
+
+.sidebar-link:hover {
+  background: var(--ink-800);
+  color: var(--chalk-100);
+}
+
+.sidebar-link-active {
+  background: var(--ink-700);
+  color: var(--chalk-100);
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  font-size: 12px;
+  color: rgba(245, 243, 234, 0.45);
+  padding: 0 8px;
+}
+
+/* Main content: paper surface */
+.app-main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 40px 48px;
+}
+
+.page-header h1 {
+  font-family: var(--font-display);
+  font-size: 30px;
+  margin: 0 0 6px;
+}
+
+.page-subtitle {
+  color: #5b6b64;
+  margin: 0 0 32px;
+  font-size: 14px;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid var(--chalk-200);
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.card-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--amber-600);
+}
+
+.card h2 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  margin: 8px 0 4px;
+}
+
+.card p {
+  margin: 0;
+  font-size: 13px;
+  color: #5b6b64;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid var(--chalk-200);
+  border-radius: 10px;
+  padding: 24px;
+}
+
+.panel h3 {
+  font-family: var(--font-display);
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.panel-hint {
+  font-size: 13px;
+  color: #5b6b64;
+  margin: 6px 0 16px;
+}
+
+.ask-box {
+  display: flex;
+  gap: 8px;
+}
+
+.ask-box input {
+  flex: 1;
+  padding: 12px 14px;
+  border: 1px solid var(--chalk-200);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.ask-box button {
+  padding: 0 20px;
+  border: none;
+  border-radius: 8px;
+  background: var(--ink-900);
+  color: var(--chalk-100);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.btn-ghost {
+  border: 1px solid var(--chalk-200);
+  background: transparent;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--ink-800);
+}
+
+/* Notebook page — ruled-paper texture on the source list */
+.notebook-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 24px;
+}
+
+.notebook-sources {
+  background: #fff;
+  border: 1px solid var(--chalk-200);
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.notebook-sources-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.notebook-sources-head h3,
+.notebook-generate h3 {
+  font-family: var(--font-display);
+  font-size: 16px;
+  margin: 0;
+}
+
+.source-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 39px,
+    var(--chalk-200) 40px
+  );
+}
+
+.source-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  font-size: 13px;
+}
+
+.source-icon {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  background: var(--chalk-200);
+  color: var(--ink-800);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.notebook-generate {
+  background: #fff;
+  border: 1px solid var(--chalk-200);
+  border-radius: 10px;
+  padding: 24px;
+}
+
+.generate-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.generate-tile {
+  border: 1px solid var(--chalk-200);
+  background: var(--chalk-100);
+  border-radius: 8px;
+  padding: 16px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.generate-tile:hover {
+  border-color: var(--amber-500);
+}
+
+.mt { margin-top: 24px; }
+
+/* Lessons page */
+.lesson-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lesson-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  background: #fff;
+  border: 1px solid var(--chalk-200);
+  border-radius: 10px;
+  padding: 16px 20px;
+}
+
+.lesson-week {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--amber-600);
+  width: 64px;
+  flex-shrink: 0;
+}
+
+.lesson-body { flex: 1; }
+
+.lesson-body h4 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 15px;
+}
+
+.lesson-body p {
+  margin: 0;
+  font-size: 13px;
+  color: #5b6b64;
+}
