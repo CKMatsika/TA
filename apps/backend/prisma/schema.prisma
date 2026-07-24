@@ -13,8 +13,13 @@ model Teacher {
   id                      String              @id @default(uuid())
   name                    String
   email                   String              @unique
+  passwordHash            String?
   school                  String?
   role                    UserRole            @default(TEACHER)
+  isActive                Boolean             @default(true)
+  lastLoginAt             DateTime?
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @default(now())
   classes                 SchoolClass[]
   notebooks               Notebook[]
   createdResources        GeneratedResource[] @relation("ResourceCreator")
@@ -26,6 +31,7 @@ model Teacher {
   quizzesCreated          Quiz[]
   generationJobs          GenerationJob[]
   auditLogs               AuditLog[]
+  sessions                Session[]
 }
 
 enum UserRole {
@@ -1122,4 +1128,17 @@ model StudySession {
   startTime   DateTime  @default(now())
   endTime     DateTime?
   metadata    String?   @default("{}")
+}
+
+// ── Authentication Sessions ────────────────────────────────────────────
+
+model Session {
+  id           String   @id @default(uuid())
+  teacherId    String
+  teacher      Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  refreshToken String   @unique
+  userAgent    String?
+  ipAddress    String?
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
 }

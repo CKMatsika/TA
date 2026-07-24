@@ -1,6 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import authRouter from "./routes/auth.js";
 import classesRouter from "./routes/classes.js";
 import notebooksRouter from "./routes/notebooks.js";
 import lessonsRouter from "./routes/lessons.js";
@@ -27,6 +28,9 @@ const PORT = process.env.PORT ?? 4000;
 
 app.use(cors());
 app.use(express.json({ limit: "50mb" }));
+
+// ── Auth (public) ──────────────────────────────────────────────────────
+app.use("/api/v1/auth", authRouter);
 
 // ── Phase 1-2 (existing) ────────────────────────────────────────────────
 app.use("/api/v1/classes", classesRouter);
