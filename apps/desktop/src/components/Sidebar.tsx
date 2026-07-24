@@ -4,6 +4,8 @@ const links = [
   { to: "/", label: "Dashboard", mark: "01" },
   { to: "/notebook", label: "Notebook", mark: "02" },
   { to: "/lessons", label: "Lessons", mark: "03" },
+  { to: "/studio", label: "Content Studio", mark: "04" },
+  { to: "/resources", label: "Student Resources", mark: "05" },
 ];
 
 export default function Sidebar() {
