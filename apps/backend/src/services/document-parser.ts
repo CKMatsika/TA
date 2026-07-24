@@ -1,7 +1,6 @@
 import mammoth from "mammoth";
 import { readFile } from "node:fs/promises";
 import type { SourceType } from "@teacher-assistant/shared";
-import { PDFDocument } from "pdf-lib";
 
 export async function extractTextFromFile(
   filePath: string,
@@ -18,19 +17,13 @@ export async function extractTextFromFile(
     case "past_paper":
     case "syllabus":
       return buffer.toString("utf-8");
-    default:
-      return buffer.toString("utf-8");
   }
 }
 
 async function extractPdfText(buffer: Buffer): Promise<string> {
-  const pdfDoc = await PDFDocument.load(buffer);
-  const pages = pdfDoc.getPages();
-  const texts = pages.map((page) => {
-    const textContent = page.getTextContent();
-    return textContent.items.map((item) => item.str).join(" ");
-  });
-  return texts.join("\n\n");
+  const pdfParse = require("pdf-parse") as (data: Buffer) => Promise<{ text: string; numpages: number }>;
+  const data = await pdfParse(buffer);
+  return data.text;
 }
 
 async function extractDocxText(buffer: Buffer): Promise<string> {

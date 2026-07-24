@@ -1,13 +1,14 @@
 import hnswlib from "hnswlib-node";
 import process from "node:process";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import type { Source } from "@teacher-assistant/shared";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const STORAGE_DIR = process.env.STORAGE_DIR ?? "./storage";
-const VECTOR_DIR = join(__dirname, "..", "..", "..", "storage", "vectors");
+const VECTOR_DIR = join(
+  process.cwd(),
+  "storage",
+  "vectors"
+);
 
 interface VectorEntry {
   id: string;

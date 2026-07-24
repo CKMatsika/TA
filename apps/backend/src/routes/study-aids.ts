@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { v4 as uuid } from "uuid";
 import type { StudyAidSet, Language } from "@teacher-assistant/shared";
-import { callDeepSeek, parseJsonResponse, DeepSeekError } from "../lib/deepseek";
-import { lessons } from "./lessons";
+import { callDeepSeek, parseJsonResponse, DeepSeekError } from "../lib/deepseek.js";
+import { lessons } from "./lessons.js";
 
 const router = Router({ mergeParams: true });
 
@@ -53,7 +53,7 @@ function buildPrompt(lesson: (typeof lessons)[number], language: Language) {
 // the same language creates a new set (useful for "regenerate" so the quiz
 // isn't just memorized).
 router.post("/", async (req, res) => {
-  const { lessonId } = req.params;
+  const { lessonId } = req.params as { lessonId: string };
   const language: Language = (req.body?.language as Language) ?? "en";
 
   const lesson = lessons.find((l) => l.id === lessonId);
@@ -95,7 +95,7 @@ router.post("/", async (req, res) => {
 });
 
 router.get("/", (req, res) => {
-  const { lessonId } = req.params;
+  const { lessonId } = req.params as { lessonId: string };
   res.json(studyAidSets.filter((s) => s.lessonId === lessonId));
 });
 
