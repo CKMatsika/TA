@@ -4,6 +4,8 @@ import type {
   Notebook,
   SchoolClass,
   LessonPlan,
+  StudyAidSet,
+  GenerateStudyAidsRequest,
 } from "./types";
 
 export interface ApiClientOptions {
@@ -52,10 +54,35 @@ export class ApiClient {
     );
   }
 
+  createLesson(payload: Omit<LessonPlan, "id">) {
+    return this.request<LessonPlan>("/api/v1/lessons", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
   askNotebook(payload: AiQueryRequest) {
     return this.request<AiQueryResponse>("/api/v1/ai/query", {
       method: "POST",
       body: JSON.stringify(payload),
     });
+  }
+
+  // Auto-generate a study-aid set (summary, glossary, quiz, worked examples,
+  // audio script) for a lesson, for the child to use when studying at home.
+  generateStudyAids(payload: GenerateStudyAidsRequest) {
+    return this.request<StudyAidSet>(
+      `/api/v1/lessons/${encodeURIComponent(payload.lessonId)}/study-aids`,
+      {
+        method: "POST",
+        body: JSON.stringify({ language: payload.language ?? "en" }),
+      }
+    );
+  }
+
+  getStudyAids(lessonId: string) {
+    return this.request<StudyAidSet[]>(
+      `/api/v1/lessons/${encodeURIComponent(lessonId)}/study-aids`
+    );
   }
 }

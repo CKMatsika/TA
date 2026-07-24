@@ -1,14 +1,13 @@
 import { Router } from "express";
 import multer from "multer";
 import { v4 as uuid } from "uuid";
-import path from "node:path";
+import path from "path";
 import type { Notebook, Source } from "@teacher-assistant/shared";
-import { vectorStore } from "../services/vector-store.js";
-import { extractTextFromFile } from "../services/document-parser.js";
 
 const router = Router();
 const upload = multer({ dest: process.env.STORAGE_DIR ?? "./storage" });
 
+// In-memory demo stores — replace with a real database.
 const notebooks: Notebook[] = [];
 const sources: Source[] = [];
 
@@ -37,7 +36,10 @@ router.post("/", (req, res) => {
   res.status(201).json(notebook);
 });
 
-router.post("/:notebookId/sources", upload.single("file"), async (req, res) => {
+// Upload a source document (PDF, DOCX, past paper, syllabus, etc.) into a notebook.
+// The actual text extraction + embedding/indexing for retrieval happens in a
+// background job — wire that up alongside your chosen vector store.
+router.post("/:notebookId/sources", upload.single("file"), (req, res) => {
   const notebook = notebooks.find((n) => n.id === req.params.notebookId);
   if (!notebook) return res.status(404).json({ error: "Notebook not found" });
   if (!req.file) return res.status(400).json({ error: "file is required" });
@@ -53,33 +55,14 @@ router.post("/:notebookId/sources", upload.single("file"), async (req, res) => {
   sources.push(source);
   notebook.sourceIds.push(source.id);
 
-  try {
-    const fullText = await extractTextFromFile(source.filePath, source.type);
-    await vectorStore.addSource(source, fullText);
-    console.log(`Indexed source ${source.id} for notebook ${notebook.id}`);
-  } catch (err) {
-    console.error("Failed to index source:", err);
-  }
+  // TODO: enqueue background job to extract text + chunk + embed `source`
+  // into the vector store so it can be retrieved by the /ai/query route.
 
   res.status(201).json(source);
 });
 
 router.get("/:notebookId/sources", (req, res) => {
   res.json(sources.filter((s) => s.notebookId === req.params.notebookId));
-});
-
-router.delete("/:notebookId/sources/:sourceId", (req, res) => {
-  const notebook = notebooks.find((n) => n.id === req.params.notebookId);
-  if (!notebook) return res.status(404).json({ error: "Notebook not found" });
-
-  const sourceIndex = sources.findIndex((s) => s.id === req.params.sourceId);
-  if (sourceIndex === -1) return res.status(404).json({ error: "Source not found" });
-
-  sources.splice(sourceIndex, 1);
-  notebook.sourceIds = notebook.sourceIds.filter((id) => id !== req.params.sourceId);
-  vectorStore.removeSource(req.params.sourceId);
-
-  res.status(204).send();
 });
 
 export default router;

@@ -96,3 +96,41 @@ export interface LessonPlan {
   activities: string[];
   resources: string[];
 }
+
+// --- Study aids: auto-generated per lesson, for the child to study at home ---
+
+export type Language = "en" | "sn" | "nd"; // English, Shona, Ndebele
+
+export interface GlossaryTerm {
+  term: string;
+  definition: string;
+}
+
+export interface QuizQuestion {
+  question: string;
+  options: string[];
+  answer: string;
+  explanation: string;
+}
+
+export interface WorkedExample {
+  title: string;
+  steps: string[];
+}
+
+export interface StudyAidSet {
+  id: string;
+  lessonId: string;
+  language: Language;
+  summary: string;             // plain-language, child-level rewrite of the lesson
+  glossary: GlossaryTerm[];    // key terms the child will be tested on
+  quiz: QuizQuestion[];        // auto-graded practice quiz
+  workedExamples: WorkedExample[];
+  audioScript: string;         // text meant to be read aloud / fed to TTS
+  createdAt: string;
+}
+
+export interface GenerateStudyAidsRequest {
+  lessonId: string;
+  language?: Language;
+}

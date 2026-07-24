@@ -1,10 +1,11 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import classesRouter from "./routes/classes.js";
-import notebooksRouter from "./routes/notebooks.js";
-import lessonsRouter from "./routes/lessons.js";
-import aiRouter from "./routes/ai.js";
+import classesRouter from "./routes/classes";
+import notebooksRouter from "./routes/notebooks";
+import lessonsRouter from "./routes/lessons";
+import studyAidsRouter from "./routes/study-aids";
+import aiRouter from "./routes/ai";
 
 const app = express();
 const PORT = process.env.PORT ?? 4000;
@@ -16,6 +17,7 @@ app.use(express.json());
 app.use("/api/v1/classes", classesRouter);
 app.use("/api/v1/notebooks", notebooksRouter);
 app.use("/api/v1/lessons", lessonsRouter);
+app.use("/api/v1/lessons/:lessonId/study-aids", studyAidsRouter);
 app.use("/api/v1/ai", aiRouter);
 
 app.get("/health", (_req, res) => {

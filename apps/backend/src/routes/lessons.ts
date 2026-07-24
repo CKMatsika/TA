@@ -5,7 +5,9 @@ import type { LessonPlan } from "@teacher-assistant/shared";
 const router = Router();
 
 // In-memory demo store — replace with a real database.
-const lessons: LessonPlan[] = [];
+// Exported so the study-aids route can read a lesson's content to ground
+// the AI generation in what the teacher actually taught.
+export const lessons: LessonPlan[] = [];
 
 router.get("/", (req, res) => {
   const { classId } = req.query;
