@@ -1,6 +1,6 @@
 generator client {
-  provider        = "prisma-client-js"
-  output          = "../src/generated/prisma"
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
@@ -10,43 +10,65 @@ datasource db {
 // ── Identity & Access (existing — do not modify) ──────────────────────────
 
 model Teacher {
-  id      String    @id @default(uuid())
-  name    String
-  email   String    @unique
-  school  String?
-  classes SchoolClass[]
-  notebooks Notebook[]
+  id                      String              @id @default(uuid())
+  name                    String
+  email                   String              @unique
+  school                  String?
+  role                    UserRole            @default(TEACHER)
+  classes                 SchoolClass[]
+  notebooks               Notebook[]
+  createdResources        GeneratedResource[] @relation("ResourceCreator")
+  reviewedResources       GeneratedResource[] @relation("ResourceReviewer")
+  approvedResources       GeneratedResource[] @relation("ResourceApprover")
+  promptTemplatesCreated  PromptTemplate[]    @relation("PromptCreator")
+  promptTemplatesApproved PromptTemplate[]    @relation("PromptApprover")
+  flashcardDecks          FlashcardDeck[]
+  quizzesCreated          Quiz[]
+  generationJobs          GenerationJob[]
+  auditLogs               AuditLog[]
+}
+
+enum UserRole {
+  PLATFORM_ADMIN
+  SCHOOL_ADMIN
+  SUBJECT_SPECIALIST
+  TEACHER
+  STUDENT
 }
 
 model SchoolClass {
-  id          String      @id @default(uuid())
-  name        String
-  subject     String
-  teacherId   String
-  teacher     Teacher     @relation(fields: [teacherId], references: [id])
-  studentIds  String[]
-  notebooks   Notebook[]
-  lessons     LessonPlan[]
-  students    Student[]
-  attendance  AttendanceRecord[]
+  id           String             @id @default(uuid())
+  name         String
+  subject      String
+  teacherId    String
+  teacher      Teacher            @relation(fields: [teacherId], references: [id])
+  studentIds   String[]
+  notebooks    Notebook[]
+  lessons      LessonPlan[]
+  students     Student[]
+  attendance   AttendanceRecord[]
   gradeRecords GradeRecord[]
 }
 
 model Student {
-  id         String           @id @default(uuid())
-  classId    String
-  class      SchoolClass      @relation(fields: [classId], references: [id])
-  name       String
-  attendance AttendanceRecord[]
-  grades     GradeRecord[]
+  id               String             @id @default(uuid())
+  classId          String
+  class            SchoolClass        @relation(fields: [classId], references: [id])
+  name             String
+  attendance       AttendanceRecord[]
+  grades           GradeRecord[]
+  flashcardReviews FlashcardReview[]
+  quizAttempts     QuizAttempt[]
+  resourceViews    ResourceView[]
+  studySessions    StudySession[]
 }
 
 model AttendanceRecord {
-  id        String   @id @default(uuid())
+  id        String      @id @default(uuid())
   date      DateTime
   present   Boolean
   studentId String
-  student   Student  @relation(fields: [studentId], references: [id])
+  student   Student     @relation(fields: [studentId], references: [id])
   classId   String
   class     SchoolClass @relation(fields: [classId], references: [id])
 
@@ -54,9 +76,9 @@ model AttendanceRecord {
 }
 
 model GradeRecord {
-  id           String   @id @default(uuid())
+  id           String      @id @default(uuid())
   studentId    String
-  student      Student  @relation(fields: [studentId], references: [id])
+  student      Student     @relation(fields: [studentId], references: [id])
   assessmentId String
   score        Float
   maxScore     Float
@@ -64,45 +86,45 @@ model GradeRecord {
   class        SchoolClass @relation(fields: [classId], references: [id])
 }
 
-// ── Curriculum Management ──────────────────────────────────────────────────
+// ── Curriculum Management (existing) ──────────────────────────────────────
 
 model Curriculum {
-  id          String    @id @default(uuid())
-  name        String
-  code        String    @unique
-  description String?
-  educationLevel EducationLevel @relation(fields: [educationLevelId], references: [id])
+  id               String              @id @default(uuid())
+  name             String
+  code             String              @unique
+  description      String?
+  educationLevel   EducationLevel      @relation(fields: [educationLevelId], references: [id])
   educationLevelId String
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  versions    CurriculumVersion[]
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  versions         CurriculumVersion[]
 }
 
 model CurriculumVersion {
-  id          String   @id @default(uuid())
+  id           String       @id @default(uuid())
   curriculumId String
-  curriculum  Curriculum @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
-  version     Int
-  label       String
-  description String?
-  isActive    Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  subjects    Subject[]
-  lessons     LessonPlan[]
+  curriculum   Curriculum   @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
+  version      Int
+  label        String
+  description  String?
+  isActive     Boolean      @default(false)
+  createdAt    DateTime     @default(now())
+  subjects     Subject[]
+  lessons      LessonPlan[]
 
   @@unique([curriculumId, version])
 }
 
 model EducationLevel {
-  id   String   @id @default(uuid())
-  name String   @unique
+  id          String       @id @default(uuid())
+  name        String       @unique
   description String?
-  gradeLevel GradeLevel[]
-  curricula  Curriculum[]
+  gradeLevel  GradeLevel[]
+  curricula   Curriculum[]
 }
 
 model GradeLevel {
-  id               String   @id @default(uuid())
+  id               String         @id @default(uuid())
   name             String
   level            Int
   educationLevelId String
@@ -112,105 +134,105 @@ model GradeLevel {
 }
 
 model Subject {
-  id          String   @id @default(uuid())
-  name        String
-  code        String
+  id           String             @id @default(uuid())
+  name         String
+  code         String
   gradeLevelId String
-  gradeLevel  GradeLevel @relation(fields: [gradeLevelId], references: [id])
+  gradeLevel   GradeLevel         @relation(fields: [gradeLevelId], references: [id])
   curriculumId String?
-  curriculum  CurriculumVersion? @relation(fields: [curriculumId], references: [id])
-  units       Unit[]
-  lessons     LessonPlan[]
-  sources     Source[]
+  curriculum   CurriculumVersion? @relation(fields: [curriculumId], references: [id])
+  units        Unit[]
+  lessons      LessonPlan[]
+  sources      Source[]
 }
 
 model Unit {
-  id          String   @id @default(uuid())
+  id          String       @id @default(uuid())
   title       String
   description String?
   subjectId   String
-  subject     Subject  @relation(fields: [subjectId], references: [id])
-  order       Int      @default(0)
+  subject     Subject      @relation(fields: [subjectId], references: [id])
+  order       Int          @default(0)
   topics      Topic[]
   lessons     LessonPlan[]
 }
 
 model Topic {
-  id          String   @id @default(uuid())
+  id          String       @id @default(uuid())
   title       String
   description String?
   unitId      String
-  unit        Unit     @relation(fields: [unitId], references: [id])
+  unit        Unit         @relation(fields: [unitId], references: [id])
   subTopics   SubTopic[]
   lessons     LessonPlan[]
   sources     Source[]
 }
 
 model SubTopic {
-  id          String   @id @default(uuid())
-  title       String
-  description String?
-  topicId     String
-  topic       Topic    @relation(fields: [topicId], references: [id])
+  id                 String              @id @default(uuid())
+  title              String
+  description        String?
+  topicId            String
+  topic              Topic               @relation(fields: [topicId], references: [id])
   learningObjectives LearningObjective[]
-  lessons     LessonPlan[]
-  sources     Source[]
+  lessons            LessonPlan[]
+  sources            Source[]
 }
 
 model LearningObjective {
-  id          String   @id @default(uuid())
-  description String
-  subTopicId  String?
-  subTopic    SubTopic? @relation(fields: [subTopicId], references: [id])
-  lessonId    String?
-  lesson      LessonPlan? @relation(fields: [lessonId], references: [id])
+  id           String      @id @default(uuid())
+  description  String
+  subTopicId   String?
+  subTopic     SubTopic?   @relation(fields: [subTopicId], references: [id])
+  lessonId     String?
+  lesson       LessonPlan? @relation(fields: [lessonId], references: [id])
   competencyId String?
-  competency  Competency? @relation(fields: [competencyId], references: [id])
+  competency   Competency? @relation(fields: [competencyId], references: [id])
 }
 
 model Competency {
-  id          String   @id @default(uuid())
-  code        String   @unique
-  name        String
-  description String?
+  id                 String              @id @default(uuid())
+  code               String              @unique
+  name               String
+  description        String?
   learningObjectives LearningObjective[]
 }
 
-// ── Source Library ─────────────────────────────────────────────────────────
+// ── Source Library (existing) ─────────────────────────────────────────────
 
 model Source {
-  id          String   @id @default(uuid())
-  title       String
-  description String?
-  subjectId   String?
-  subject     Subject?  @relation(fields: [subjectId], references: [id])
-  gradeLevelId String?
-  gradeLevel  GradeLevel? @relation(fields: [gradeLevelId], references: [id])
-  topicId     String?
-  topic       Topic?    @relation(fields: [topicId], references: [id])
-  subTopicId  String?
-  subTopic    SubTopic? @relation(fields: [subTopicId], references: [id])
-  ownerId     String
-  ownerType   String   @default("teacher")
-  schoolId    String?
-  language    String   @default("en")
-  fileName    String
-  filePath    String
-  fileSize    Int?
-  mimeType    String
-  extractedText String?
-  wordCount   Int?
-  sourceType  SourceType
-  approvalStatus ApprovalStatus @default(PENDING)
-  tags        String[]
-  version     Int      @default(1)
-  uploadedAt  DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  chunks      SourceChunk[]
-  notebooks   Notebook[]
-  generatedResources GeneratedResource[]
-  aiQueries   AiQuery[]
-  uploadJobs  UploadJob[]
+  id              String                    @id @default(uuid())
+  title           String
+  description     String?
+  subjectId       String?
+  subject         Subject?                  @relation(fields: [subjectId], references: [id])
+  gradeLevelId    String?
+  gradeLevel      GradeLevel?               @relation(fields: [gradeLevelId], references: [id])
+  topicId         String?
+  topic           Topic?                    @relation(fields: [topicId], references: [id])
+  subTopicId      String?
+  subTopic        SubTopic?                 @relation(fields: [subTopicId], references: [id])
+  ownerId         String
+  ownerType       String                    @default("teacher")
+  schoolId        String?
+  language        String                    @default("en")
+  fileName        String
+  filePath        String
+  fileSize        Int?
+  mimeType        String
+  extractedText   String?
+  wordCount       Int?
+  sourceType      SourceType
+  approvalStatus  ApprovalStatus            @default(PENDING)
+  tags            String[]
+  version         Int                       @default(1)
+  uploadedAt      DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+  chunks          SourceChunk[]
+  notebooks       Notebook[]
+  aiQueries       AiQuery[]
+  uploadJobs      UploadJob[]
+  resourceSources GeneratedResourceSource[]
 }
 
 enum SourceType {
@@ -231,41 +253,47 @@ enum ApprovalStatus {
 }
 
 model SourceChunk {
-  id          String   @id @default(uuid())
-  sourceId    String
-  source      Source   @relation(fields: [sourceId], references: [id], onDelete: Cascade)
-  chunkIndex  Int
-  text        String
-  embedding   Bytes?
-  pageNumber  Int?
-  paragraph   Int?
-  metadata    String?  @default("{}")
+  id                String             @id @default(uuid())
+  sourceId          String
+  source            Source             @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  chunkIndex        Int
+  text              String
+  embedding         Bytes?
+  pageNumber        Int?
+  paragraph         Int?
+  metadata          String?            @default("{}")
+  resourceCitations ResourceCitation[]
 }
 
-// ── Notebooks ──────────────────────────────────────────────────────────────
+// ── Notebooks (existing) ─────────────────────────────────────────────────
 
 model Notebook {
-  id          String    @id @default(uuid())
-  title       String
-  description String?
-  subject     String
-  classId     String?
-  schoolClass SchoolClass? @relation(fields: [classId], references: [id])
-  curriculumId String?
-  topicId     String?
-  subTopicId  String?
-  teacherId   String
-  teacher     Teacher   @relation(fields: [teacherId], references: [id])
-  lessonId    String?
-  sourceIds   String[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  status      NotebookStatus @default(ACTIVE)
-  sources     Source[]
-  lessons     LessonPlan[]
+  id                 String              @id @default(uuid())
+  title              String
+  description        String?
+  subject            String
+  classId            String?
+  schoolClass        SchoolClass?        @relation(fields: [classId], references: [id])
+  curriculumId       String?
+  topicId            String?
+  subTopicId         String?
+  teacherId          String
+  teacher            Teacher             @relation(fields: [teacherId], references: [id])
+  lessonId           String?
+  sourceIds          String[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  status             NotebookStatus      @default(ACTIVE)
+  sources            Source[]
+  lessons            LessonPlan[]
   generatedResources GeneratedResource[]
-  aiQueries   AiQuery[]
-  conversations NotebookChat[]
+  aiQueries          AiQuery[]
+  conversations      NotebookChat[]
+  flashcardDecks     FlashcardDeck[]
+  quizzes            Quiz[]
+  mindMaps           MindMap[]
+  audioOverviews     AudioOverview[]
+  videoOverviews     VideoOverview[]
 }
 
 enum NotebookStatus {
@@ -275,23 +303,23 @@ enum NotebookStatus {
 }
 
 model NotebookChat {
-  id          String   @id @default(uuid())
-  notebookId  String
-  notebook    Notebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
-  title       String
-  messages    NotebookChatMessage[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         String                @id @default(uuid())
+  notebookId String
+  notebook   Notebook              @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  title      String
+  messages   NotebookChatMessage[]
+  createdAt  DateTime              @default(now())
+  updatedAt  DateTime              @updatedAt
 }
 
 model NotebookChatMessage {
-  id         String   @id @default(uuid())
-  chatId     String
-  chat       NotebookChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  id        String       @id @default(uuid())
+  chatId    String
+  chat      NotebookChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
   role      ChatRole
   content   String
-  citations String   @default("[]")
-  createdAt DateTime @default(now())
+  citations String       @default("[]")
+  createdAt DateTime     @default(now())
 }
 
 enum ChatRole {
@@ -300,23 +328,23 @@ enum ChatRole {
   SYSTEM
 }
 
-// ── Document Processing Pipeline ───────────────────────────────────────────
+// ── Document Processing Pipeline (existing) ──────────────────────────────
 
 model UploadJob {
-  id          String   @id @default(uuid())
+  id          String           @id @default(uuid())
   fileName    String
   filePath    String
   fileSize    Int?
   mimeType    String
   sourceId    String?
-  source      Source?   @relation(fields: [sourceId], references: [id])
+  source      Source?          @relation(fields: [sourceId], references: [id])
   status      ProcessingStatus @default(QUEUED)
-  progress    Int      @default(0)
-  stage       ProcessingStage @default(QUEUED)
+  progress    Int              @default(0)
+  stage       ProcessingStage  @default(QUEUED)
   error       String?
   startedAt   DateTime?
   completedAt DateTime?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime         @default(now())
 }
 
 enum ProcessingStatus {
@@ -335,19 +363,19 @@ enum ProcessingStage {
   FAILED
 }
 
-// ── AI Service Layer ───────────────────────────────────────────────────────
+// ── AI Service Layer (existing extended) ─────────────────────────────────
 
 model AIProvider {
-  id         String   @id @default(uuid())
-  name       String   @unique
+  id           String       @id @default(uuid())
+  name         String       @unique
   providerType ProviderType
-  apiKey     String?
-  baseUrl    String?
-  model      String?
-  isActive   Boolean  @default(false)
-  config     String?  @default("{}")
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  apiKey       String?
+  baseUrl      String?
+  model        String?
+  isActive     Boolean      @default(false)
+  config       String?      @default("{}")
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
 }
 
 enum ProviderType {
@@ -358,69 +386,34 @@ enum ProviderType {
   GROQ
 }
 
-// ── NotebookAI (existing pattern extended) ─────────────────────────────────
-
-model GeneratedResource {
-  id          String   @id @default(uuid())
-  notebookId  String
-  notebook    Notebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
-  sourceId    String?
-  source      Source?  @relation(fields: [sourceId], references: [id])
-  kind        ResourceKind
-  title       String
-  content     String
-  citations   String   @default("[]")
-  createdAt   DateTime @default(now())
-}
-
-enum ResourceKind {
-  summary
-  quiz
-  worksheet
-  study_guide
-  audio_overview
-}
-
-model AiQuery {
-  id          String   @id @default(uuid())
-  notebookId  String
-  notebook    Notebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
-  sourceId    String?
-  source      Source?  @relation(fields: [sourceId], references: [id])
-  question    String
-  answer      String
-  citations   String   @default("[]")
-  createdAt   DateTime @default(now())
-}
-
-// ── Lessons (existing — do not modify core fields) ─────────────────────────
+// ── Lessons (existing) ───────────────────────────────────────────────────
 
 model LessonPlan {
-  id          String   @id @default(uuid())
-  classId     String
-  schoolClass SchoolClass @relation(fields: [classId], references: [id])
-  notebookId  String?
-  notebook    Notebook? @relation(fields: [notebookId], references: [id])
-  curriculumId String?
-  curriculum  CurriculumVersion? @relation(fields: [curriculumId], references: [id])
-  subjectId   String?
-  subject     Subject? @relation(fields: [subjectId], references: [id])
-  topicId     String?
-  topic       Topic?    @relation(fields: [topicId], references: [id])
-  subTopicId  String?
-  subTopic    SubTopic? @relation(fields: [subTopicId], references: [id])
-  unitId      String?
-  unit        Unit?     @relation(fields: [unitId], references: [id])
-  title       String
-  term        String
-  week        Int
-  objectives  String[]
-  activities  String[]
-  resources   String[]
-  duration    Int?
-  difficulty  DifficultyLevel? @default(MEDIUM)
-  keywords    String[]
-  status      LessonStatus @default(DRAFT)
+  id                 String              @id @default(uuid())
+  classId            String
+  schoolClass        SchoolClass         @relation(fields: [classId], references: [id])
+  notebookId         String?
+  notebook           Notebook?           @relation(fields: [notebookId], references: [id])
+  curriculumId       String?
+  curriculum         CurriculumVersion?  @relation(fields: [curriculumId], references: [id])
+  subjectId          String?
+  subject            Subject?            @relation(fields: [subjectId], references: [id])
+  topicId            String?
+  topic              Topic?              @relation(fields: [topicId], references: [id])
+  subTopicId         String?
+  subTopic           SubTopic?           @relation(fields: [subTopicId], references: [id])
+  unitId             String?
+  unit               Unit?               @relation(fields: [unitId], references: [id])
+  title              String
+  term               String
+  week               Int
+  objectives         String[]
+  activities         String[]
+  resources          String[]
+  duration           Int?
+  difficulty         DifficultyLevel?    @default(MEDIUM)
+  keywords           String[]
+  status             LessonStatus        @default(DRAFT)
   learningObjectives LearningObjective[]
 }
 
@@ -434,4 +427,699 @@ enum LessonStatus {
   DRAFT
   PUBLISHED
   ARCHIVED
+}
+
+// ── NotebookAI (existing extended) ───────────────────────────────────────
+
+model AiQuery {
+  id         String   @id @default(uuid())
+  notebookId String
+  notebook   Notebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  sourceId   String?
+  source     Source?  @relation(fields: [sourceId], references: [id])
+  question   String
+  answer     String
+  citations  String   @default("[]")
+  createdAt  DateTime @default(now())
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// PHASE 4 — Generated Resources, Workflow, Content Studio
+// ══════════════════════════════════════════════════════════════════════════
+
+// ── Resource Status Workflow ──────────────────────────────────────────────
+
+enum ResourceStatus {
+  DRAFT
+  GENERATING
+  GENERATED
+  IN_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+  FAILED
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
+  REJECTED
+}
+
+enum PublicationStatus {
+  NOT_PUBLISHED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum Visibility {
+  PRIVATE
+  ORGANISATION
+  PUBLIC
+}
+
+// ── Generated Resource (replaces simple version) ─────────────────────────
+
+model GeneratedResource {
+  id                String                     @id @default(uuid())
+  organisationId    String?
+  schoolId          String?
+  notebookId        String
+  notebook          Notebook                   @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  lessonId          String?
+  topicId           String?
+  subjectId         String?
+  resourceType      ResourceType
+  title             String
+  description       String?
+  language          String                     @default("en")
+  contentJson       String                     @default("{}")
+  plainText         String?
+  status            ResourceStatus             @default(DRAFT)
+  reviewStatus      ReviewStatus               @default(PENDING)
+  publicationStatus PublicationStatus          @default(NOT_PUBLISHED)
+  version           Int                        @default(1)
+  creatorId         String
+  creator           Teacher                    @relation("ResourceCreator", fields: [creatorId], references: [id])
+  reviewerId        String?
+  reviewer          Teacher?                   @relation("ResourceReviewer", fields: [reviewerId], references: [id])
+  approvedById      String?
+  approvedBy        Teacher?                   @relation("ResourceApprover", fields: [approvedById], references: [id])
+  visibility        Visibility                 @default(PRIVATE)
+  aiProvider        String?
+  aiModel           String?
+  promptVersion     String?
+  generationParams  String?                    @default("{}")
+  tokenInput        Int                        @default(0)
+  tokenOutput       Int                        @default(0)
+  estimatedCost     Float                      @default(0)
+  errorDetails      String?
+  autoPublish       Boolean                    @default(false)
+  createdAt         DateTime                   @default(now())
+  updatedAt         DateTime                   @updatedAt
+  approvedAt        DateTime?
+  publishedAt       DateTime?
+  archivedAt        DateTime?
+  versions          GeneratedResourceVersion[]
+  sourceRefs        GeneratedResourceSource[]
+  citations         ResourceCitation[]
+  reviews           ContentReview[]
+  attachments       ResourceAttachment[]
+  publicationRecord PublicationRecord?
+  generationJobId   String?
+}
+
+enum ResourceType {
+  LESSON_SUMMARY
+  STUDY_GUIDE
+  FAQ
+  BRIEFING_DOCUMENT
+  REVISION_NOTES
+  FLASHCARD_DECK
+  QUIZ
+  MIND_MAP
+  AUDIO_OVERVIEW
+  VIDEO_OVERVIEW
+  EXAM_GUIDE
+  KEY_TERMS
+  MISCONCEPTIONS
+}
+
+// ── Resource Version History ──────────────────────────────────────────────
+
+model GeneratedResourceVersion {
+  id          String            @id @default(uuid())
+  resourceId  String
+  resource    GeneratedResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  version     Int
+  contentJson String
+  plainText   String?
+  title       String
+  changedById String
+  changeNote  String?
+  createdAt   DateTime          @default(now())
+}
+
+// ── Structured Citations ─────────────────────────────────────────────────
+
+model ResourceCitation {
+  id            String            @id @default(uuid())
+  resourceId    String
+  resource      GeneratedResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  sourceId      String
+  sourceChunkId String?
+  sourceChunk   SourceChunk?      @relation(fields: [sourceChunkId], references: [id])
+  excerpt       String
+  pageNumber    Int?
+  paragraph     Int?
+  section       String?
+  confidence    Float?
+}
+
+// ── Source-Resource Relationships ─────────────────────────────────────────
+
+model GeneratedResourceSource {
+  id         String            @id @default(uuid())
+  resourceId String
+  resource   GeneratedResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  sourceId   String
+  source     Source            @relation(fields: [sourceId], references: [id])
+  chunkCount Int               @default(0)
+}
+
+// ── Content Review ───────────────────────────────────────────────────────
+
+model ContentReview {
+  id          String            @id @default(uuid())
+  resourceId  String
+  resource    GeneratedResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  reviewerId  String
+  status      ReviewStatus
+  comment     String?
+  sectionRef  String?
+  citationRef String?
+  resolved    Boolean           @default(false)
+  createdAt   DateTime          @default(now())
+}
+
+// ── Publication Record ───────────────────────────────────────────────────
+
+model PublicationRecord {
+  id            String            @id @default(uuid())
+  resourceId    String            @unique
+  resource      GeneratedResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  publishedById String
+  publishedAt   DateTime          @default(now())
+  version       Int
+  notes         String?
+}
+
+// ── Resource Attachments ─────────────────────────────────────────────────
+
+model ResourceAttachment {
+  id             String            @id @default(uuid())
+  resourceId     String
+  resource       GeneratedResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  fileName       String
+  filePath       String
+  mimeType       String
+  fileSize       Int?
+  attachmentType String
+  createdAt      DateTime          @default(now())
+}
+
+// ── Generation Jobs ──────────────────────────────────────────────────────
+
+model GenerationJob {
+  id             String               @id @default(uuid())
+  organisationId String?
+  userId         String
+  user           Teacher              @relation(fields: [userId], references: [id])
+  resourceId     String?
+  resourceType   ResourceType
+  notebookId     String?
+  status         JobStatus            @default(QUEUED)
+  progress       Int                  @default(0)
+  stage          String?
+  error          String?
+  errorDetails   String?
+  retryCount     Int                  @default(0)
+  maxRetries     Int                  @default(3)
+  lastAttemptAt  DateTime?
+  provider       String?
+  model          String?
+  tokenInput     Int                  @default(0)
+  tokenOutput    Int                  @default(0)
+  estimatedCost  Float                @default(0)
+  params         String?              @default("{}")
+  resultJson     String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  completedAt    DateTime?
+  events         GenerationJobEvent[]
+}
+
+enum JobStatus {
+  QUEUED
+  RETRIEVING_SOURCES
+  GENERATING
+  VALIDATING
+  SAVING
+  RENDERING
+  AWAITING_REVIEW
+  COMPLETE
+  FAILED
+  CANCELLED
+}
+
+model GenerationJobEvent {
+  id        String        @id @default(uuid())
+  jobId     String
+  job       GenerationJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  stage     String
+  message   String?
+  metadata  String?       @default("{}")
+  createdAt DateTime      @default(now())
+}
+
+// ── Prompt Templates ─────────────────────────────────────────────────────
+
+model PromptTemplate {
+  id                 String       @id @default(uuid())
+  name               String
+  resourceType       ResourceType
+  educationLevel     String?
+  gradeOrForm        String?
+  subject            String?
+  language           String       @default("en")
+  ageGroup           String?
+  difficulty         String?
+  tone               String       @default("educational")
+  systemInstructions String
+  userPromptTemplate String
+  outputSchema       String?      @default("{}")
+  version            Int          @default(1)
+  isActive           Boolean      @default(true)
+  isPlatformDefault  Boolean      @default(false)
+  organisationId     String?
+  createdById        String
+  createdBy          Teacher      @relation("PromptCreator", fields: [createdById], references: [id])
+  approvedById       String?
+  approvedBy         Teacher?     @relation("PromptApprover", fields: [approvedById], references: [id])
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@unique([resourceType, version, organisationId])
+}
+
+// ── Flashcards & Spaced Repetition ───────────────────────────────────────
+
+model FlashcardDeck {
+  id                 String            @id @default(uuid())
+  title              String
+  description        String?
+  notebookId         String?
+  notebook           Notebook?         @relation(fields: [notebookId], references: [id])
+  lessonId           String?
+  topicId            String?
+  subjectId          String?
+  gradeOrForm        String?
+  language           String            @default("en")
+  status             ResourceStatus    @default(DRAFT)
+  visibility         Visibility        @default(PRIVATE)
+  creatorId          String
+  creator            Teacher           @relation(fields: [creatorId], references: [id])
+  version            Int               @default(1)
+  estimatedStudyTime Int?
+  cardCount          Int               @default(0)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  cards              Flashcard[]
+  reviews            FlashcardReview[]
+}
+
+model Flashcard {
+  id          String            @id @default(uuid())
+  deckId      String
+  deck        FlashcardDeck     @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  type        FlashcardType     @default(TERM_DEFINITION)
+  front       String
+  back        String
+  hint        String?
+  explanation String?
+  difficulty  DifficultyLevel   @default(MEDIUM)
+  tags        String[]
+  sourceId    String?
+  chunkId     String?
+  position    Int               @default(0)
+  isActive    Boolean           @default(true)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  reviews     FlashcardReview[]
+}
+
+enum FlashcardType {
+  TERM_DEFINITION
+  QUESTION_ANSWER
+  FILL_IN_THE_BLANK
+  TRUE_FALSE
+  FORMULA
+  IMAGE
+  AUDIO
+  TIMELINE
+  EXAMPLE
+}
+
+model FlashcardReview {
+  id             String        @id @default(uuid())
+  studentId      String
+  student        Student       @relation(fields: [studentId], references: [id])
+  cardId         String
+  card           Flashcard     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  deckId         String
+  deck           FlashcardDeck @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  rating         Int
+  stability      Float         @default(0)
+  difficulty     Float         @default(0)
+  interval       Int           @default(0)
+  nextReview     DateTime
+  reviewCount    Int           @default(0)
+  correctCount   Int           @default(0)
+  incorrectCount Int           @default(0)
+  masteryStatus  String        @default("new")
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([studentId, cardId])
+}
+
+// ── Quizzes & Question Bank ──────────────────────────────────────────────
+
+model Quiz {
+  id          String         @id @default(uuid())
+  title       String
+  description String?
+  notebookId  String?
+  notebook    Notebook?      @relation(fields: [notebookId], references: [id])
+  lessonId    String?
+  topicId     String?
+  subjectId   String?
+  gradeOrForm String?
+  language    String         @default("en")
+  status      ResourceStatus @default(DRAFT)
+  visibility  Visibility     @default(PRIVATE)
+  creatorId   String
+  creator     Teacher        @relation(fields: [creatorId], references: [id])
+  version     Int            @default(1)
+  totalMarks  Int            @default(0)
+  duration    Int?
+  isPractice  Boolean        @default(false)
+  isZimsec    Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  questions   Question[]
+  attempts    QuizAttempt[]
+}
+
+model Question {
+  id                  String          @id @default(uuid())
+  quizId              String
+  quiz                Quiz            @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  type                QuestionType    @default(MULTIPLE_CHOICE)
+  text                String
+  instructions        String?
+  options             String?         @default("[]")
+  correctAnswer       String
+  explanation         String?
+  marks               Int             @default(1)
+  difficulty          DifficultyLevel @default(MEDIUM)
+  cognitiveLevel      String?
+  topicId             String?
+  learningObjectiveId String?
+  competencyId        String?
+  sourceId            String?
+  chunkId             String?
+  markingGuide        String?
+  rubric              String?
+  estimatedTime       Int?
+  isZimsec            Boolean         @default(false)
+  position            Int             @default(0)
+  createdAt           DateTime        @default(now())
+}
+
+enum QuestionType {
+  MULTIPLE_CHOICE
+  MULTIPLE_RESPONSE
+  TRUE_FALSE
+  FILL_IN_THE_BLANK
+  MATCHING
+  ORDERING
+  SHORT_ANSWER
+  ESSAY
+  CALCULATION
+  IMAGE_BASED
+  AUDIO_BASED
+  COMPREHENSION
+  STRUCTURED_EXAM
+}
+
+model QuizAttempt {
+  id              String    @id @default(uuid())
+  quizId          String
+  quiz            Quiz      @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  studentId       String
+  student         Student   @relation(fields: [studentId], references: [id])
+  startTime       DateTime  @default(now())
+  endTime         DateTime?
+  answers         String    @default("{}")
+  score           Float?
+  percentage      Float?
+  feedback        String?
+  completionState String    @default("in_progress")
+  createdAt       DateTime  @default(now())
+}
+
+// ── Mind Maps ────────────────────────────────────────────────────────────
+
+model MindMap {
+  id          String         @id @default(uuid())
+  title       String
+  description String?
+  notebookId  String?
+  notebook    Notebook?      @relation(fields: [notebookId], references: [id])
+  lessonId    String?
+  contentJson String         @default("{}")
+  status      ResourceStatus @default(DRAFT)
+  creatorId   String
+  version     Int            @default(1)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+// ── Audio Overview ───────────────────────────────────────────────────────
+
+model AudioOverview {
+  id             String              @id @default(uuid())
+  title          String?
+  notebookId     String
+  notebook       Notebook            @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  lessonId       String?
+  format         AudioFormat         @default(SINGLE_NARRATOR)
+  language       String              @default("en")
+  durationTarget AudioDurationTarget @default(STANDARD)
+  status         ResourceStatus      @default(DRAFT)
+  creatorId      String
+  script         AudioScript?
+  asset          AudioAsset?
+  transcript     AudioTranscript?
+  chapters       AudioChapter[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+}
+
+enum AudioFormat {
+  SINGLE_NARRATOR
+  TWO_HOST_DISCUSSION
+  REVISION_MODE
+  EXAM_PREPARATION
+  YOUNG_LEARNER
+  STORYTELLING
+}
+
+enum AudioDurationTarget {
+  SHORT
+  STANDARD
+  DETAILED
+}
+
+model AudioScript {
+  id              String               @id @default(uuid())
+  audioOverviewId String               @unique
+  audioOverview   AudioOverview        @relation(fields: [audioOverviewId], references: [id], onDelete: Cascade)
+  content         String
+  sections        AudioScriptSection[]
+  approvedAt      DateTime?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+}
+
+model AudioScriptSection {
+  id               String      @id @default(uuid())
+  scriptId         String
+  script           AudioScript @relation(fields: [scriptId], references: [id], onDelete: Cascade)
+  order            Int
+  heading          String
+  content          String
+  citationIds      String[]
+  speaker          String?
+  durationEstimate Int?
+}
+
+model AudioAsset {
+  id              String        @id @default(uuid())
+  audioOverviewId String        @unique
+  audioOverview   AudioOverview @relation(fields: [audioOverviewId], references: [id], onDelete: Cascade)
+  filePath        String
+  fileSize        Int?
+  format          String        @default("mp3")
+  duration        Float?
+  provider        String?
+  status          String        @default("generated")
+  createdAt       DateTime      @default(now())
+}
+
+model AudioTranscript {
+  id              String                   @id @default(uuid())
+  audioOverviewId String                   @unique
+  audioOverview   AudioOverview            @relation(fields: [audioOverviewId], references: [id], onDelete: Cascade)
+  fullText        String
+  segments        AudioTranscriptSegment[]
+  createdAt       DateTime                 @default(now())
+}
+
+model AudioTranscriptSegment {
+  id           String          @id @default(uuid())
+  transcriptId String
+  transcript   AudioTranscript @relation(fields: [transcriptId], references: [id], onDelete: Cascade)
+  startTime    Float
+  endTime      Float
+  text         String
+  speaker      String?
+}
+
+model AudioChapter {
+  id              String        @id @default(uuid())
+  audioOverviewId String
+  audioOverview   AudioOverview @relation(fields: [audioOverviewId], references: [id], onDelete: Cascade)
+  title           String
+  startTime       Float
+  endTime         Float
+  description     String?
+  order           Int
+}
+
+// ── Video Overview ───────────────────────────────────────────────────────
+
+model VideoOverview {
+  id          String           @id @default(uuid())
+  title       String?
+  notebookId  String
+  notebook    Notebook         @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  lessonId    String?
+  format      VideoMode        @default(STANDARD_LESSON)
+  orientation VideoOrientation @default(LANDSCAPE)
+  status      ResourceStatus   @default(DRAFT)
+  creatorId   String
+  storyboard  VideoStoryboard?
+  asset       VideoAsset?
+  transcript  String?
+  chapters    VideoChapter[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+enum VideoMode {
+  SHORT_OVERVIEW
+  STANDARD_LESSON
+  DETAILED_LESSON
+  EXAM_REVISION
+}
+
+enum VideoOrientation {
+  LANDSCAPE
+  PORTRAIT
+}
+
+model VideoStoryboard {
+  id              String        @id @default(uuid())
+  videoOverviewId String        @unique
+  videoOverview   VideoOverview @relation(fields: [videoOverviewId], references: [id], onDelete: Cascade)
+  scenes          VideoScene[]
+  narrationScript String?
+  approvedAt      DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model VideoScene {
+  id           String          @id @default(uuid())
+  storyboardId String
+  storyboard   VideoStoryboard @relation(fields: [storyboardId], references: [id], onDelete: Cascade)
+  sceneNumber  Int
+  title        String
+  narration    String
+  onScreenText String?
+  visualType   String?
+  visualAsset  String?
+  duration     Float?
+  transition   String?
+  citationIds  String[]
+  order        Int
+}
+
+model VideoAsset {
+  id              String        @id @default(uuid())
+  videoOverviewId String        @unique
+  videoOverview   VideoOverview @relation(fields: [videoOverviewId], references: [id], onDelete: Cascade)
+  filePath        String
+  fileSize        Int?
+  format          String        @default("mp4")
+  duration        Float?
+  resolution      String?
+  status          String        @default("generated")
+  provider        String?
+  createdAt       DateTime      @default(now())
+}
+
+model VideoChapter {
+  id              String        @id @default(uuid())
+  videoOverviewId String
+  videoOverview   VideoOverview @relation(fields: [videoOverviewId], references: [id], onDelete: Cascade)
+  title           String
+  startTime       Float
+  endTime         Float
+  description     String?
+  order           Int
+}
+
+// ── Audit Log ────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String
+  user       Teacher  @relation(fields: [userId], references: [id])
+  action     String
+  entityType String
+  entityId   String?
+  details    String?  @default("{}")
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+}
+
+// ── Student Analytics ────────────────────────────────────────────────────
+
+model ResourceView {
+  id           String       @id @default(uuid())
+  studentId    String
+  student      Student      @relation(fields: [studentId], references: [id])
+  resourceId   String
+  resourceType ResourceType
+  timeSpent    Int          @default(0)
+  completed    Boolean      @default(false)
+  openedAt     DateTime     @default(now())
+  lastViewedAt DateTime     @default(now())
+}
+
+model StudySession {
+  id          String    @id @default(uuid())
+  studentId   String
+  student     Student   @relation(fields: [studentId], references: [id])
+  sessionId   String
+  sessionType String
+  startTime   DateTime  @default(now())
+  endTime     DateTime?
+  metadata    String?   @default("{}")
 }

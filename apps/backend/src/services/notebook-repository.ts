@@ -2,7 +2,6 @@ import prisma from "./database.js";
 import type { $Enums } from "../generated/prisma/index.js";
 
 export type NotebookStatus = $Enums.NotebookStatus;
-export type ResourceKind = $Enums.ResourceKind;
 
 export async function listNotebooks(filters?: {
   teacherId?: string;
@@ -124,17 +123,6 @@ export async function listGeneratedResources(notebookId: string) {
     where: { notebookId },
     orderBy: { createdAt: "desc" },
   });
-}
-
-export async function createGeneratedResource(data: {
-  notebookId: string;
-  sourceId?: string;
-  kind: ResourceKind;
-  title: string;
-  content: string;
-  citations?: string;
-}) {
-  return prisma.generatedResource.create({ data });
 }
 
 // ── AI Queries ─────────────────────────────────────────────────────────
