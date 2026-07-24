@@ -9,7 +9,7 @@ source-grounded AI layer.
 ```
 teacher-assistant/
 ├── apps/
-│   ├── backend/    Express + TypeScript API (classes, notebooks, sources, AI/RAG)
+│   ├── backend/    Express + TypeScript API (classes, notebooks, sources, AI/RAG, Content Studio)
 │   ├── desktop/    React + Vite + Electron desktop app
 │   └── mobile/     React Native (Expo) mobile app
 └── packages/
@@ -36,6 +36,15 @@ gitignored, so it won't be committed. If you rotate the key, update it there
 — `apps/backend/.env.example` shows the same variables without a real value,
 for anyone else setting up the project.
 
+## Database
+
+PostgreSQL on port 5433. Prisma v7 with `@prisma/adapter-pg` driver adapter.
+
+```bash
+npx prisma migrate dev     # apply migrations
+npm run seed               # seed Phase 4 data (resources, prompt templates, etc.)
+```
+
 ## Core concepts
 
 - **Notebook**: a per-class or per-subject collection of source documents
@@ -44,41 +53,100 @@ for anyone else setting up the project.
   produced only from the notebook's sources, with citations back to them —
   this is the NotebookLM-style behavior, applied to teaching materials.
 - **Lesson/Scheme of work**: structured plans linked to a notebook, term, and class.
+- **Content Studio** (Phase 4): generate, review, approve, and publish AI-powered
+  learning resources — flashcards, quizzes, mind maps, audio/video overviews.
 - **Sync**: desktop and mobile both talk to the same backend API, so data
   created on one device is available on the other.
 
-## Home-study aids (child/parent-facing, NotebookLM-style per lesson)
+## API endpoints
 
-`POST /api/v1/lessons/:lessonId/study-aids` generates, from a single lesson's
-title/objectives/activities, a full study-aid set for the child to use at
-home: a plain-language summary, a glossary of key terms, a 5-question
-practice quiz, worked examples (for maths/science-style lessons), and a
-short audio-narration script. Calling it again regenerates a fresh set
-(so quizzes aren't just memorized). Pass `{ "language": "sn" }` or
-`"nd"` to generate in Shona or Ndebele instead of English.
+### Phase 1-2 (core)
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/v1/auth/login` | Login (stub) |
+| POST | `/api/v1/auth/register` | Register (stub) |
+| GET | `/api/v1/classes` | List classes |
+| GET | `/api/v1/notebooks` | List notebooks |
+| GET | `/api/v1/lessons` | List lessons |
+| POST | `/api/v1/lessons/:lessonId/study-aids` | Generate study aids |
+| POST | `/api/v1/ai/generate` | AI generation (mock/provider) |
 
-`GET /api/v1/lessons/:lessonId/study-aids` returns all sets generated for
-that lesson.
+### Phase 3 (curriculum + sources)
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/v1/curriculum` | List curricula |
+| GET | `/api/v1/source-library` | List sources |
+| POST | `/api/v1/uploads` | Upload source file |
+| POST | `/api/v1/notebooks/:notebookId/chat` | Notebook AI chat |
 
-On desktop, the **Lessons** page lets you create a sample lesson and
-generate/view its study aids end-to-end against the running backend.
+### Phase 4 (Content Studio)
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/v1/studio/generate-summary` | Generate lesson summary |
+| POST | `/api/v1/studio/generate-flashcards` | Generate flashcard deck |
+| POST | `/api/v1/studio/generate-quiz` | Generate quiz |
+| POST | `/api/v1/studio/generate-mind-map` | Generate mind map |
+| POST | `/api/v1/studio/generate-audio` | Generate audio overview |
+| POST | `/api/v1/studio/generate-video` | Generate video overview |
+| GET | `/api/v1/generated-resources` | List generated resources |
+| POST | `/api/v1/generated-resources/:id/submit-review` | Submit for review |
+| POST | `/api/v1/generated-resources/:id/approve` | Approve resource |
+| POST | `/api/v1/generated-resources/:id/publish` | Publish resource |
+| GET | `/api/v1/flashcards/decks` | List flashcard decks |
+| POST | `/api/v1/flashcards/decks/:id/review` | Review flashcards (SM-2) |
+| GET | `/api/v1/quizzes` | List quizzes |
+| POST | `/api/v1/quizzes/:id/submit` | Submit quiz attempt |
+| GET | `/api/v1/mindmaps` | List mind maps |
+| GET | `/api/v1/media/audio` | List audio overviews |
+| GET | `/api/v1/media/video` | List video overviews |
+| GET | `/api/v1/generation-jobs` | List generation jobs |
+| GET | `/api/v1/prompt-templates` | List prompt templates |
+| GET | `/api/v1/review-queue` | Review queue |
 
-This is the core differentiator from generic content-library apps: the
-study aids are generated from what *this* teacher actually taught, not
-a fixed curriculum, so they're always relevant to what the child is
-being assessed on.
+## Resource types (13)
 
-## Next steps to build out
+LESSON_SUMMARY, STUDY_GUIDE, FAQ, BRIEFING_DOCUMENT, REVISION_NOTES,
+KEY_TERMS, MISCONCEPTIONS, EXAM_GUIDE, FLASHCARD_DECK, QUIZ,
+MIND_MAP, AUDIO_OVERVIEW, VIDEO_OVERVIEW
 
-1. Wire the AI routes in `apps/backend/src/routes/ai.ts` and
-   `study-aids.ts` to a real vector store (e.g. pgvector, Pinecone, or a
-   local embeddings index) so generation pulls from the notebook's actual
-   uploaded sources, not just the lesson's title/objectives.
-2. Add authentication (the `auth` stub in the backend is a placeholder),
-   plus lightweight parent/child accounts separate from the teacher's.
-3. Add offline caching of generated study aids on mobile (AsyncStorage or
-   SQLite) so a child can study without data once a lesson has synced.
-4. Add a WhatsApp digest job that sends parents a summary of what was
-   studied and how the child did on the practice quiz.
-5. Add file upload + parsing (PDF/DOCX) for notebook sources.
-6. Persist lessons/study-aids to a real database instead of in-memory arrays.
+## Resource workflow
+
+```
+DRAFT → IN_REVIEW → APPROVED → PUBLISHED
+              ↓                    ↓
+    CHANGES_REQUESTED         ARCHIVED
+              ↓
+    (resubmit as DRAFT)
+```
+
+## Content Studio (Desktop)
+
+Navigate to **Content Studio** in the sidebar to:
+1. Select a notebook and sources
+2. Choose a resource type from 13 options
+3. Generate with mock AI (instant) or real AI (DeepSeek)
+4. Review generated content inline
+5. Submit for review, approve/reject, and publish
+6. Published resources appear in **Student Resources**
+
+## Student Resources (Desktop)
+
+Navigate to **Student Resources** to view published learning materials:
+- Tabbed interface by resource type
+- Flashcards with flip interaction
+- Quiz attempts with scoring
+- Mind map visualization
+- Key terms with definitions
+- Misconceptions with corrections
+
+## Mock AI mode
+
+All generation endpoints accept `useMock: true` to return deterministic test
+data without calling any real AI API. This is the default in the desktop UI.
+
+## Notes
+
+- Auth routes (`/auth/login`, `/auth/register`) are stubs — not yet implemented
+- Schools and sources list endpoints are stubs
+- The desktop UI defaults to `useMock: true` for all generation
+- PostgreSQL is on port 5433 (not the default 5432)
