@@ -8,6 +8,9 @@ import Lessons from "./pages/Lessons";
 import ContentStudio from "./pages/ContentStudio";
 import StudentResources from "./pages/StudentResources";
 import StudentDashboard from "./pages/StudentDashboard";
+import ParentPortal from "./pages/ParentPortal";
+import StudentPortal from "./pages/StudentPortal";
+import SubjectSpecialist from "./pages/SubjectSpecialist";
 
 function AppContent() {
   const { user, loading } = useAuth();
@@ -27,6 +30,9 @@ function AppContent() {
           <Route path="/studio/review" element={<ContentStudio />} />
           <Route path="/resources" element={<StudentResources />} />
           <Route path="/dashboard" element={<StudentDashboard studentId="student-demo" />} />
+          <Route path="/parent" element={<ParentPortal />} />
+          <Route path="/student-portal" element={<StudentPortal />} />
+          <Route path="/specialist" element={<SubjectSpecialist />} />
         </Routes>
       </main>
     </div>

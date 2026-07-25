@@ -173,6 +173,125 @@ Supports PDF, DOCX, TXT, Markdown, PPTX files up to 50MB.
 Chunks are 800 characters with 200 character overlap.
 Embeddings are stored as binary for vector search.
 
+## Phase 6 — Parent Portal & Home Learning
+
+### Parent Registration
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/v1/parent/register` | Register a parent guardian (firstName, lastName, email, password, agreedToTerms, agreedToPrivacy) |
+| POST | `/api/v1/parent/verify-email` | Verify email with token |
+| POST | `/api/v1/parent/resend-verification` | Resend verification email |
+| GET | `/api/v1/parent/profile` | Get parent profile |
+| GET | `/api/v1/parent/children` | List children for parent |
+
+### Add Child Wizard (8 steps)
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/v1/parent/child/step1` | Personal info (firstName, lastName, preferredName, dateOfBirth, language) |
+| POST | `/api/v1/parent/child/step2` | Academic level (curriculumAuthorityId, curriculumFrameworkId, levelId) |
+| POST | `/api/v1/parent/child/step3` | Subject enrolment (enrolments: [{subjectId, syllabusId?}]) |
+| POST | `/api/v1/parent/child/step4` | School info (schoolId?, country, provinceId?, districtId?) |
+| POST | `/api/v1/parent/child/step5` | Consent (consentType, granted) |
+| POST | `/api/v1/parent/child/step6` | Credentials (username, temporaryPin) |
+| POST | `/api/v1/parent/child/step7` | Preferences (learningStyle?, difficultyPreference?, dailyGoalMinutes?) |
+| POST | `/api/v1/parent/child/step8` | Confirm & complete registration |
+| GET | `/api/v1/parent/child/:id/progress` | Get wizard progress |
+
+### Curriculum Lookups (Parent-aligned)
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/v1/home-curriculum/authorities` | List authorities (ZIMSEC, Cambridge) |
+| GET | `/api/v1/home-curriculum/frameworks?authorityId=` | List frameworks |
+| GET | `/api/v1/home-curriculum/frameworks/:id/levels` | List levels for framework |
+| GET | `/api/v1/home-curriculum/levels/:id/subjects` | List subjects for level |
+| GET | `/api/v1/parent/schools/search?country=` | Search schools |
+| GET | `/api/v1/parent/geography/countries` | List countries |
+| GET | `/api/v1/parent/geography/countries/:id/provinces` | List provinces |
+| GET | `/api/v1/parent/geography/provinces/:id/districts` | List districts |
+
+### Lesson Progression & Learning
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/v1/learning/lessons/:lessonId/start` | Start/review a lesson |
+| POST | `/api/v1/learning/lessons/:lessonId/quiz` | Record quiz attempt (score, quizLevel) |
+| GET | `/api/v1/learning/students/:studentProfileId/progression?subjectId=` | Get lesson progression |
+| GET | `/api/v1/learning/students/:studentProfileId/progress` | Get subject progress |
+| POST | `/api/v1/learning/lessons/:lessonId/unlock` | Unlock next lesson |
+
+### Homework Study Assistant
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/v1/learning/homework/sessions` | Create homework session (studentProfileId, question, subject?, mode?) |
+| POST | `/api/v1/learning/homework/sessions/:sessionId/messages` | Add message to session |
+| GET | `/api/v1/learning/homework/sessions?studentProfileId=` | List homework sessions |
+
+### Student Notebooks
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/v1/learning/notebooks` | Create notebook (studentProfileId, title, description?) |
+| GET | `/api/v1/learning/notebooks?studentProfileId=` | List notebooks |
+
+### Parent Dashboard
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/v1/parent-dashboard/dashboard` | Get household & children summary |
+| GET | `/api/v1/parent-dashboard/children/:id` | Get child detail |
+| GET | `/api/v1/parent-dashboard/guidance` | List parent guidance |
+| POST | `/api/v1/parent-dashboard/guidance` | Create guidance entry |
+
+### Gamification
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/v1/gamification/points/:studentProfileId` | Get total points + history |
+| POST | `/api/v1/gamification/points/award` | Award points (studentProfileId, source, points) |
+| GET | `/api/v1/gamification/streak/:studentProfileId` | Get study streak |
+| GET | `/api/v1/gamification/achievements/:studentProfileId` | Get student achievements |
+| GET | `/api/v1/gamification/leaderboard` | Global leaderboard |
+
+### Mastery Tracking
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/v1/mastery/:studentProfileId` | Get all mastery data (subjects, topics, objectives, competencies) |
+| POST | `/api/v1/mastery/subjects` | Update subject mastery |
+| POST | `/api/v1/mastery/topics` | Update topic mastery |
+| POST | `/api/v1/mastery/objectives` | Update objective mastery |
+| POST | `/api/v1/mastery/remediation` | Create remediation plan |
+| GET | `/api/v1/mastery/remediation/:studentProfileId` | List remediation plans |
+| POST | `/api/v1/mastery/insights` | Create learner insight |
+| GET | `/api/v1/mastery/insights/:studentProfileId` | List insights |
+| POST | `/api/v1/mastery/recommendations` | Create recommendation |
+| GET | `/api/v1/mastery/recommendations/:studentProfileId` | List recommendations |
+
+### Competitions
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/v1/competitions/competitions` | Create competition (name, scope, startDate, endDate) |
+| GET | `/api/v1/competitions/competitions` | List competitions |
+| GET | `/api/v1/competitions/competitions/:id` | Get competition detail |
+| POST | `/api/v1/competitions/competitions/:id/enter` | Enter competition |
+| POST | `/api/v1/competitions/competitions/:id/submit` | Submit entry with score |
+| POST | `/api/v1/competitions/competitions/:id/awards` | Create award for competition |
+| POST | `/api/v1/competitions/awards/:awardId/assign` | Assign award to student |
+| GET | `/api/v1/competitions/awards/:studentProfileId` | Get student awards |
+
+### Notifications
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/v1/notifications/notifications` | List notifications |
+| GET | `/api/v1/notifications/notifications/unread-count` | Get unread count |
+| PUT | `/api/v1/notifications/notifications/:id/read` | Mark notification read |
+| PUT | `/api/v1/notifications/notifications/read-all` | Mark all read |
+
+### Student Chat & Resources
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/v1/student-chat/chats` | Create chat (studentProfileId, notebookId) |
+| GET | `/api/v1/student-chat/chats?studentProfileId=` | List chats |
+| GET | `/api/v1/student-chat/chats/:chatId` | Get chat with messages |
+| POST | `/api/v1/student-chat/chats/:chatId/messages` | Add message |
+| POST | `/api/v1/student-resources/resources` | Create resource (studentProfileId, notebookId, resourceType, title) |
+| GET | `/api/v1/student-resources/resources?studentProfileId=` | List resources |
+
 ## Notes
 
 - PostgreSQL is on port 5433 (not the default 5432)

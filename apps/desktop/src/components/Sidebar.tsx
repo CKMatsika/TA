@@ -8,6 +8,9 @@ const links = [
   { to: "/studio", label: "Content Studio", mark: "04" },
   { to: "/resources", label: "Student Resources", mark: "05" },
   { to: "/dashboard", label: "Student Dashboard", mark: "06" },
+  { to: "/parent", label: "Parent Portal", mark: "07" },
+  { to: "/student-portal", label: "Student Portal", mark: "08" },
+  { to: "/specialist", label: "Subject Specialist", mark: "09" },
 ];
 
 export default function Sidebar() {

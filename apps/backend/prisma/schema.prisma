@@ -10,36 +10,43 @@ datasource db {
 // ── Identity & Access (existing — do not modify) ──────────────────────────
 
 model Teacher {
-  id                      String              @id @default(uuid())
-  name                    String
-  email                   String              @unique
-  passwordHash            String?
-  school                  String?
-  role                    UserRole            @default(TEACHER)
-  isActive                Boolean             @default(true)
-  lastLoginAt             DateTime?
-  createdAt               DateTime            @default(now())
-  updatedAt               DateTime            @default(now())
-  classes                 SchoolClass[]
-  notebooks               Notebook[]
-  createdResources        GeneratedResource[] @relation("ResourceCreator")
-  reviewedResources       GeneratedResource[] @relation("ResourceReviewer")
-  approvedResources       GeneratedResource[] @relation("ResourceApprover")
-  promptTemplatesCreated  PromptTemplate[]    @relation("PromptCreator")
-  promptTemplatesApproved PromptTemplate[]    @relation("PromptApprover")
-  flashcardDecks          FlashcardDeck[]
-  quizzesCreated          Quiz[]
-  generationJobs          GenerationJob[]
-  auditLogs               AuditLog[]
-  sessions                Session[]
+  id                           String                        @id @default(uuid())
+  name                         String
+  email                        String                        @unique
+  passwordHash                 String?
+  school                       String?
+  role                         UserRole                      @default(TEACHER)
+  isActive                     Boolean                       @default(true)
+  lastLoginAt                  DateTime?
+  createdAt                    DateTime                      @default(now())
+  updatedAt                    DateTime                      @default(now())
+  classes                      SchoolClass[]
+  notebooks                    Notebook[]
+  createdResources             GeneratedResource[]           @relation("ResourceCreator")
+  reviewedResources            GeneratedResource[]           @relation("ResourceReviewer")
+  approvedResources            GeneratedResource[]           @relation("ResourceApprover")
+  promptTemplatesCreated       PromptTemplate[]              @relation("PromptCreator")
+  promptTemplatesApproved      PromptTemplate[]              @relation("PromptApprover")
+  flashcardDecks               FlashcardDeck[]
+  quizzesCreated               Quiz[]
+  generationJobs               GenerationJob[]
+  auditLogs                    AuditLog[]
+  sessions                     Session[]
+  parentGuardianProfile        ParentGuardianProfile?
+  studentProfile               StudentProfile?
+  subjectSpecialistAssignments SubjectSpecialistAssignment[]
 }
 
 enum UserRole {
   PLATFORM_ADMIN
-  SCHOOL_ADMIN
+  SUPER_ADMIN
+  CONTENT_ADMIN
   SUBJECT_SPECIALIST
   TEACHER
+  REVIEWER
+  PARENT_GUARDIAN
   STUDENT
+  SUPPORT_ADMIN
 }
 
 model SchoolClass {
@@ -780,24 +787,26 @@ enum FlashcardType {
 }
 
 model FlashcardReview {
-  id             String        @id @default(uuid())
-  studentId      String
-  student        Student       @relation(fields: [studentId], references: [id])
-  cardId         String
-  card           Flashcard     @relation(fields: [cardId], references: [id], onDelete: Cascade)
-  deckId         String
-  deck           FlashcardDeck @relation(fields: [deckId], references: [id], onDelete: Cascade)
-  rating         Int
-  stability      Float         @default(0)
-  difficulty     Float         @default(0)
-  interval       Int           @default(0)
-  nextReview     DateTime
-  reviewCount    Int           @default(0)
-  correctCount   Int           @default(0)
-  incorrectCount Int           @default(0)
-  masteryStatus  String        @default("new")
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  id               String          @id @default(uuid())
+  studentId        String
+  student          Student         @relation(fields: [studentId], references: [id])
+  studentProfileId String?
+  studentProfile   StudentProfile? @relation(fields: [studentProfileId], references: [id])
+  cardId           String
+  card             Flashcard       @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  deckId           String
+  deck             FlashcardDeck   @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  rating           Int
+  stability        Float           @default(0)
+  difficulty       Float           @default(0)
+  interval         Int             @default(0)
+  nextReview       DateTime
+  reviewCount      Int             @default(0)
+  correctCount     Int             @default(0)
+  incorrectCount   Int             @default(0)
+  masteryStatus    String          @default("new")
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 
   @@unique([studentId, cardId])
 }
@@ -824,6 +833,8 @@ model Quiz {
   duration    Int?
   isPractice  Boolean        @default(false)
   isZimsec    Boolean        @default(false)
+  quizLevel   QuizLevel?     @default(BEGINNER)
+  passPercent Float?         @default(60)
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
   questions   Question[]
@@ -873,19 +884,25 @@ enum QuestionType {
 }
 
 model QuizAttempt {
-  id              String    @id @default(uuid())
-  quizId          String
-  quiz            Quiz      @relation(fields: [quizId], references: [id], onDelete: Cascade)
-  studentId       String
-  student         Student   @relation(fields: [studentId], references: [id])
-  startTime       DateTime  @default(now())
-  endTime         DateTime?
-  answers         String    @default("{}")
-  score           Float?
-  percentage      Float?
-  feedback        String?
-  completionState String    @default("in_progress")
-  createdAt       DateTime  @default(now())
+  id               String          @id @default(uuid())
+  quizId           String
+  quiz             Quiz            @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  studentId        String
+  student          Student         @relation(fields: [studentId], references: [id])
+  studentProfileId String?
+  studentProfile   StudentProfile? @relation(fields: [studentProfileId], references: [id])
+  quizLevel        QuizLevel?
+  isOfficial       Boolean         @default(false)
+  startTime        DateTime        @default(now())
+  endTime          DateTime?
+  answers          String          @default("{}")
+  score            Float?
+  percentage       Float?
+  passed           Boolean?
+  feedback         String?
+  completionState  String          @default("in_progress")
+  hintsUsed        Boolean         @default(false)
+  createdAt        DateTime        @default(now())
 }
 
 // ── Mind Maps ────────────────────────────────────────────────────────────
@@ -1105,32 +1122,7 @@ model AuditLog {
   createdAt  DateTime @default(now())
 }
 
-// ── Student Analytics ────────────────────────────────────────────────────
-
-model ResourceView {
-  id           String       @id @default(uuid())
-  studentId    String
-  student      Student      @relation(fields: [studentId], references: [id])
-  resourceId   String
-  resourceType ResourceType
-  timeSpent    Int          @default(0)
-  completed    Boolean      @default(false)
-  openedAt     DateTime     @default(now())
-  lastViewedAt DateTime     @default(now())
-}
-
-model StudySession {
-  id          String    @id @default(uuid())
-  studentId   String
-  student     Student   @relation(fields: [studentId], references: [id])
-  sessionId   String
-  sessionType String
-  startTime   DateTime  @default(now())
-  endTime     DateTime?
-  metadata    String?   @default("{}")
-}
-
-// ── Authentication Sessions ────────────────────────────────────────────
+// ── Auth Sessions (Phase 5: JWT refresh token rotation) ─────────────────
 
 model Session {
   id           String   @id @default(uuid())
@@ -1141,4 +1133,1032 @@ model Session {
   ipAddress    String?
   expiresAt    DateTime
   createdAt    DateTime @default(now())
+}
+
+// ── Student Analytics ────────────────────────────────────────────────────
+
+model ResourceView {
+  id               String          @id @default(uuid())
+  studentId        String
+  student          Student         @relation(fields: [studentId], references: [id])
+  studentProfileId String?
+  studentProfile   StudentProfile? @relation(fields: [studentProfileId], references: [id])
+  resourceId       String
+  resourceType     ResourceType
+  timeSpent        Int             @default(0)
+  completed        Boolean         @default(false)
+  openedAt         DateTime        @default(now())
+  lastViewedAt     DateTime        @default(now())
+}
+
+model StudySession {
+  id               String          @id @default(uuid())
+  studentId        String
+  student          Student         @relation(fields: [studentId], references: [id])
+  studentProfileId String?
+  studentProfile   StudentProfile? @relation(fields: [studentProfileId], references: [id])
+  sessionId        String
+  sessionType      String
+  startTime        DateTime        @default(now())
+  endTime          DateTime?
+  metadata         String?         @default("{}")
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// PHASE 6 — Product Realignment for National Home Learning
+// ══════════════════════════════════════════════════════════════════════════
+
+// ── Households and Parent-Child Relationships ──────────────────────────
+
+model Household {
+  id        String                  @id @default(uuid())
+  name      String?
+  country   String                  @default("Zimbabwe")
+  language  String                  @default("en")
+  createdAt DateTime                @default(now())
+  updatedAt DateTime                @updatedAt
+  parents   ParentGuardianProfile[]
+  children  StudentProfile[]
+}
+
+model ParentGuardianProfile {
+  id                  String                    @id @default(uuid())
+  householdId         String
+  household           Household                 @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  userId              String                    @unique
+  user                Teacher                   @relation(fields: [userId], references: [id])
+  relationshipToChild ParentRelationshipType    @default(GUARDIAN)
+  isPrimary           Boolean                   @default(false)
+  emailVerified       Boolean                   @default(false)
+  mobileVerified      Boolean                   @default(false)
+  preferredContact    PreferredContactMethod    @default(EMAIL)
+  termsAccepted       Boolean                   @default(false)
+  privacyConsented    Boolean                   @default(false)
+  verificationToken   String?
+  verificationExpiry  DateTime?
+  createdAt           DateTime                  @default(now())
+  updatedAt           DateTime                  @updatedAt
+  children            ParentChildRelationship[]
+  consents            ConsentRecord[]
+}
+
+enum ParentRelationshipType {
+  MOTHER
+  FATHER
+  GUARDIAN
+  GRANDPARENT
+  RELATIVE
+  FOSTER_GUARDIAN
+  OTHER
+}
+
+enum PreferredContactMethod {
+  EMAIL
+  SMS
+  WHATSAPP
+  IN_APP
+}
+
+model ParentChildRelationship {
+  id              String                 @id @default(uuid())
+  parentProfileId String
+  parentProfile   ParentGuardianProfile  @relation(fields: [parentProfileId], references: [id], onDelete: Cascade)
+  studentId       String
+  studentProfile  StudentProfile         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  relationship    ParentRelationshipType @default(GUARDIAN)
+  isApproved      Boolean                @default(false)
+  invitedAt       DateTime?
+  approvedAt      DateTime?
+  permissions     String                 @default("[]")
+  createdAt       DateTime               @default(now())
+
+  @@unique([parentProfileId, studentId])
+}
+
+model StudentProfile {
+  id                        String                     @id @default(uuid())
+  householdId               String
+  household                 Household                  @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  userId                    String                     @unique
+  user                      Teacher                    @relation(fields: [userId], references: [id])
+  firstName                 String
+  lastName                  String
+  preferredName             String?
+  dateOfBirth               DateTime?
+  language                  String                     @default("en")
+  avatarUrl                 String?
+  username                  String                     @unique
+  createdAt                 DateTime                   @default(now())
+  updatedAt                 DateTime                   @updatedAt
+  parents                   ParentChildRelationship[]
+  academicProfile           ChildAcademicProfile?
+  credentials               StudentCredential[]
+  enrolledSubjects          StudentSubjectEnrolment[]
+  lessonProgress            LessonProgression[]
+  quizAttempts              QuizAttempt[]
+  flashcardReviews          FlashcardReview[]
+  resourceViews             ResourceView[]
+  studySessions             StudySession[]
+  learnerProfile            LearnerProfile?
+  insights                  LearnerInsight[]
+  recommendations           LearningRecommendation[]
+  remediationPlans          RemediationPlan[]
+  pointTransactions         PointTransaction[]
+  studentAchievements       StudentAchievement[]
+  streaks                   Streak[]
+  competitionEntries        CompetitionEntry[]
+  leaderboardEntries        LeaderboardEntry[]
+  awardRecipients           AwardRecipient[]
+  privateNotebooks          StudentNotebook[]
+  privateUploads            StudentPrivateUpload[]
+  homeworkSessions          HomeworkSession[]
+  subjectMastery            SubjectMastery[]
+  topicMastery              TopicMastery[]
+  objectiveMastery          ObjectiveMastery[]
+  competencyMastery         CompetencyMastery[]
+  parentGuidance            ParentGuidance[]
+  notifications             Notification[]
+  studentGeneratedResources StudentGeneratedResource[]
+  studentChats              StudentChat[]
+}
+
+model ChildAcademicProfile {
+  id           String               @id @default(uuid())
+  studentId    String               @unique
+  student      StudentProfile       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  curriculum   CurriculumAuthority  @relation(fields: [curriculumId], references: [id])
+  curriculumId String
+  programme    CurriculumProgramme? @relation(fields: [programmeId], references: [id])
+  programmeId  String?
+  level        CurriculumLevel      @relation(fields: [levelId], references: [id])
+  levelId      String
+  syllabus     Syllabus?            @relation(fields: [syllabusId], references: [id])
+  syllabusId   String?
+  schoolId     String?
+  school       SchoolDirectory?     @relation(fields: [schoolId], references: [id])
+  country      String               @default("Zimbabwe")
+  provinceId   String?
+  province     Province?            @relation(fields: [provinceId], references: [id])
+  districtId   String?
+  district     District?            @relation(fields: [districtId], references: [id])
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+}
+
+model StudentCredential {
+  id           String         @id @default(uuid())
+  studentId    String
+  student      StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  username     String         @unique
+  temporaryPin String?
+  passwordHash String?
+  forceChange  Boolean        @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+}
+
+model ConsentRecord {
+  id              String                @id @default(uuid())
+  parentProfileId String
+  parentProfile   ParentGuardianProfile @relation(fields: [parentProfileId], references: [id], onDelete: Cascade)
+  studentId       String?
+  consentType     String
+  granted         Boolean               @default(false)
+  grantedAt       DateTime?
+  revokedAt       DateTime?
+  consentVersion  String?
+  createdAt       DateTime              @default(now())
+}
+
+// ── Geography and School Directory ─────────────────────────────────────
+
+model Country {
+  id                String            @id @default(uuid())
+  name              String            @unique
+  code              String            @unique
+  provinces         Province[]
+  schoolDirectories SchoolDirectory[]
+}
+
+model Province {
+  id                    String                 @id @default(uuid())
+  name                  String
+  countryId             String
+  country               Country                @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  districts             District[]
+  schools               SchoolDirectory[]
+  childAcademicProfiles ChildAcademicProfile[]
+
+  @@unique([name, countryId])
+}
+
+model District {
+  id                    String                 @id @default(uuid())
+  name                  String
+  provinceId            String
+  province              Province               @relation(fields: [provinceId], references: [id], onDelete: Cascade)
+  cities                City[]
+  schools               SchoolDirectory[]
+  childAcademicProfiles ChildAcademicProfile[]
+
+  @@unique([name, provinceId])
+}
+
+model City {
+  id         String            @id @default(uuid())
+  name       String
+  districtId String
+  district   District          @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  schools    SchoolDirectory[]
+
+  @@unique([name, districtId])
+}
+
+model SchoolDirectory {
+  id                 String                   @id @default(uuid())
+  officialName       String
+  alternativeNames   String[]
+  countryId          String?
+  country            Country?                 @relation(fields: [countryId], references: [id])
+  provinceId         String?
+  province           Province?                @relation(fields: [provinceId], references: [id])
+  districtId         String?
+  district           District?                @relation(fields: [districtId], references: [id])
+  cityId             String?
+  city               City?                    @relation(fields: [cityId], references: [id])
+  verificationStatus SchoolVerificationStatus @default(PENDING)
+  isActive           Boolean                  @default(true)
+  isPublic           Boolean                  @default(true)
+  mergeTargetId      String?
+  createdSource      String                   @default("admin")
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  academicProfiles   ChildAcademicProfile[]
+  competitions       Competition[]
+}
+
+enum SchoolVerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  MERGED
+}
+
+model PendingSchoolSubmission {
+  id            String    @id @default(uuid())
+  submittedName String
+  submittedBy   String
+  countryId     String?
+  provinceId    String?
+  districtId    String?
+  notes         String?
+  resolved      Boolean   @default(false)
+  resolvedAt    DateTime?
+  resolution    String?
+  createdAt     DateTime  @default(now())
+}
+
+// ── Curriculum Realignment ─────────────────────────────────────────────
+
+model CurriculumAuthority {
+  id                    String                 @id @default(uuid())
+  name                  String                 @unique
+  code                  String                 @unique
+  description           String?
+  curricula             CurriculumFramework[]
+  programmes            CurriculumProgramme[]
+  childAcademicProfiles ChildAcademicProfile[]
+}
+
+model CurriculumFramework {
+  id                           String                        @id @default(uuid())
+  authorityId                  String
+  authority                    CurriculumAuthority           @relation(fields: [authorityId], references: [id])
+  name                         String
+  code                         String
+  description                  String?
+  createdAt                    DateTime                      @default(now())
+  updatedAt                    DateTime                      @updatedAt
+  programmes                   CurriculumProgramme[]
+  levels                       CurriculumLevel[]
+  syllabuses                   Syllabus[]
+  subjectOfferings             SubjectOffering[]
+  subjectSpecialistAssignments SubjectSpecialistAssignment[]
+
+  @@unique([authorityId, code])
+}
+
+model CurriculumProgramme {
+  id                           String                        @id @default(uuid())
+  authorityId                  String
+  authority                    CurriculumAuthority           @relation(fields: [authorityId], references: [id])
+  curriculumId                 String
+  curriculum                   CurriculumFramework           @relation(fields: [curriculumId], references: [id])
+  name                         String
+  code                         String
+  description                  String?
+  levels                       CurriculumLevel[]
+  syllabuses                   Syllabus[]
+  childAcademicProfiles        ChildAcademicProfile[]
+  subjectSpecialistAssignments SubjectSpecialistAssignment[]
+
+  @@unique([curriculumId, code])
+}
+
+model CurriculumLevel {
+  id                           String                        @id @default(uuid())
+  curriculumId                 String
+  curriculum                   CurriculumFramework           @relation(fields: [curriculumId], references: [id])
+  programmeId                  String?
+  programme                    CurriculumProgramme?          @relation(fields: [programmeId], references: [id])
+  name                         String
+  code                         String
+  sortOrder                    Int                           @default(0)
+  description                  String?
+  subjects                     SubjectOffering[]
+  syllabuses                   Syllabus[]
+  academicProfiles             ChildAcademicProfile[]
+  subjectSpecialistAssignments SubjectSpecialistAssignment[]
+
+  @@unique([curriculumId, code])
+}
+
+model Syllabus {
+  id                       String                    @id @default(uuid())
+  curriculumId             String
+  curriculum               CurriculumFramework       @relation(fields: [curriculumId], references: [id])
+  programmeId              String?
+  programme                CurriculumProgramme?      @relation(fields: [programmeId], references: [id])
+  levelId                  String?
+  level                    CurriculumLevel?          @relation(fields: [levelId], references: [id])
+  subjectId                String?
+  subject                  SubjectOffering?          @relation(fields: [subjectId], references: [id])
+  name                     String
+  code                     String
+  description              String?
+  versions                 SyllabusVersion[]
+  academicProfiles         ChildAcademicProfile[]
+  studentSubjectEnrolments StudentSubjectEnrolment[]
+
+  @@unique([curriculumId, code])
+}
+
+model SyllabusVersion {
+  id             String         @id @default(uuid())
+  syllabusId     String
+  syllabus       Syllabus       @relation(fields: [syllabusId], references: [id], onDelete: Cascade)
+  version        Int
+  label          String
+  validFrom      DateTime?
+  validTo        DateTime?
+  isActive       Boolean        @default(true)
+  approvalStatus ApprovalStatus @default(PENDING)
+  sourceDocUrl   String?
+  createdAt      DateTime       @default(now())
+
+  @@unique([syllabusId, version])
+}
+
+model SubjectOffering {
+  id                           String                        @id @default(uuid())
+  curriculumId                 String
+  curriculum                   CurriculumFramework           @relation(fields: [curriculumId], references: [id])
+  levelId                      String
+  level                        CurriculumLevel               @relation(fields: [levelId], references: [id])
+  name                         String
+  code                         String
+  isCompulsory                 Boolean                       @default(false)
+  description                  String?
+  sortOrder                    Int                           @default(0)
+  syllabuses                   Syllabus[]
+  enrolments                   StudentSubjectEnrolment[]
+  subjectSpecialistAssignments SubjectSpecialistAssignment[]
+
+  @@unique([curriculumId, levelId, code])
+}
+
+model StudentSubjectEnrolment {
+  id         String          @id @default(uuid())
+  studentId  String
+  student    StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subjectId  String
+  subject    SubjectOffering @relation(fields: [subjectId], references: [id])
+  syllabusId String?
+  syllabus   Syllabus?       @relation(fields: [syllabusId], references: [id])
+  startDate  DateTime?
+  endDate    DateTime?
+  isActive   Boolean         @default(true)
+  createdAt  DateTime        @default(now())
+
+  @@unique([studentId, subjectId])
+}
+
+// ── Lesson Progression and Mastery ─────────────────────────────────────
+
+model LessonProgression {
+  id                 String         @id @default(uuid())
+  studentId          String
+  student            StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lessonId           String
+  state              LessonState    @default(NOT_STARTED)
+  beginnerPassed     Boolean        @default(false)
+  intermediatePassed Boolean        @default(false)
+  advancedPassed     Boolean        @default(false)
+  mastered           Boolean        @default(false)
+  masteryScore       Float?
+  startedAt          DateTime?
+  completedAt        DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  @@unique([studentId, lessonId])
+}
+
+enum LessonState {
+  NOT_STARTED
+  AVAILABLE
+  IN_PROGRESS
+  BEGINNER_PASSED
+  INTERMEDIATE_PASSED
+  ADVANCED_PASSED
+  MASTERED
+  LOCKED
+  EXEMPTED
+}
+
+enum QuizLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+model QuizPassConfig {
+  id           String            @id @default(uuid())
+  curriculumId String?
+  programmeId  String?
+  levelId      String?
+  subjectId    String?
+  quizLevel    QuizLevel
+  passPercent  Float             @default(60)
+  maxAttempts  Int               @default(5)
+  officialRule OfficialScoreRule @default(HIGHEST_SCORE)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+}
+
+enum OfficialScoreRule {
+  HIGHEST_SCORE
+  LATEST_PASSING
+  FIRST_PASSING
+  BEST_IN_PERIOD
+}
+
+model RemediationPlan {
+  id                    String         @id @default(uuid())
+  studentId             String
+  student               StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lessonId              String
+  quizLevel             QuizLevel
+  weakConcepts          String[]
+  weakObjectives        String[]
+  recommendedSections   String[]
+  recommendedFlashcards String[]
+  practiceActivities    String[]
+  retakeEligibleAt      DateTime?
+  status                String         @default("active")
+  completedAt           DateTime?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+}
+
+// ── Adaptive Learner Profile ──────────────────────────────────────────
+
+model LearnerProfile {
+  id                 String           @id @default(uuid())
+  studentId          String           @unique
+  student            StudentProfile   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  learningStyle      String?
+  difficultyPreference String?
+  dailyGoalMinutes   Int?
+  totalStudyTime     Int              @default(0)
+  lessonsCompleted   Int              @default(0)
+  lessonsMastered    Int              @default(0)
+  currentStreak      Int              @default(0)
+  longestStreak      Int              @default(0)
+  consistencyScore   Float            @default(0)
+  lastActivityAt     DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  subjectMastery     SubjectMastery[]
+  topicMastery       TopicMastery[]
+}
+
+model SubjectMastery {
+  id                  String          @id @default(uuid())
+  studentId           String
+  student             StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subjectId           String
+  lessonsCompleted    Int             @default(0)
+  lessonsMastered     Int             @default(0)
+  averageMasteryScore Float?
+  totalAttempts       Int             @default(0)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  learnerProfile      LearnerProfile? @relation(fields: [learnerProfileId], references: [id])
+  learnerProfileId    String?
+
+  @@unique([studentId, subjectId])
+}
+
+model TopicMastery {
+  id               String          @id @default(uuid())
+  studentId        String
+  student          StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  topicId          String
+  lessonsCompleted Int             @default(0)
+  lessonsMastered  Int             @default(0)
+  averageScore     Float?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  learnerProfile   LearnerProfile? @relation(fields: [learnerProfileId], references: [id])
+  learnerProfileId String?
+
+  @@unique([studentId, topicId])
+}
+
+model ObjectiveMastery {
+  id             String         @id @default(uuid())
+  studentId      String
+  student        StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  objectiveId    String
+  masteryLevel   Float          @default(0)
+  attempts       Int            @default(0)
+  correctCount   Int            @default(0)
+  lastAssessedAt DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([studentId, objectiveId])
+}
+
+model CompetencyMastery {
+  id             String         @id @default(uuid())
+  studentId      String
+  student        StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  competencyId   String
+  masteryLevel   Float          @default(0)
+  evidenceCount  Int            @default(0)
+  lastAssessedAt DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([studentId, competencyId])
+}
+
+model LearnerInsight {
+  id          String         @id @default(uuid())
+  studentId   String
+  student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  insightType String
+  description String
+  evidence    String?
+  priority    Int            @default(0)
+  expiresAt   DateTime?
+  createdAt   DateTime       @default(now())
+}
+
+model LearningRecommendation {
+  id                 String         @id @default(uuid())
+  studentId          String
+  student            StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subjectId          String?
+  topicId            String?
+  lessonId           String?
+  recommendationType String
+  explanation        String
+  evidence           String?
+  priority           Int            @default(0)
+  parentVisible      Boolean        @default(true)
+  studentVisible     Boolean        @default(true)
+  completedAt        DateTime?
+  expiresAt          DateTime?
+  createdAt          DateTime       @default(now())
+}
+
+// ── Parent Guidance ───────────────────────────────────────────────────
+
+model ParentGuidance {
+  id              String         @id @default(uuid())
+  studentId       String
+  student         StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lessonId        String?
+  subjectId       String?
+  guidanceText    String
+  summaryText     String?
+  focusArea       String?
+  homeActivity    String?
+  questionPrompts String?
+  parentRead      Boolean        @default(false)
+  parentHelpful   Boolean?
+  completedAt     DateTime?
+  createdAt       DateTime       @default(now())
+}
+
+// ── Study Assistant ───────────────────────────────────────────────────
+
+model StudentNotebook {
+  id          String                     @id @default(uuid())
+  studentId   String
+  student     StudentProfile             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  subjectId   String?
+  topicId     String?
+  createdAt   DateTime                   @default(now())
+  updatedAt   DateTime                   @updatedAt
+  uploads     StudentPrivateUpload[]
+  resources   StudentGeneratedResource[]
+  chats       StudentChat[]
+}
+
+model StudentPrivateUpload {
+  id               String          @id @default(uuid())
+  notebookId       String
+  notebook         StudentNotebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  studentId        String
+  student          StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  fileName         String
+  filePath         String
+  fileSize         Int?
+  mimeType         String
+  extractedText    String?
+  ocrStatus        String          @default("pending")
+  detectedSubject  String?
+  detectedTopic    String?
+  subjectConfirmed Boolean         @default(false)
+  createdAt        DateTime        @default(now())
+}
+
+model StudentGeneratedResource {
+  id            String          @id @default(uuid())
+  notebookId    String
+  notebook      StudentNotebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  studentId     String
+  student       StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  resourceType  String
+  title         String
+  contentJson   String          @default("{}")
+  sourceIds     String[]
+  isAiGenerated Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+}
+
+model StudentChat {
+  id         String               @id @default(uuid())
+  notebookId String
+  notebook   StudentNotebook      @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    StudentProfile       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  messages   StudentChatMessage[]
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+}
+
+model StudentChatMessage {
+  id        String      @id @default(uuid())
+  chatId    String
+  chat      StudentChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  role      String
+  content   String
+  citations String      @default("[]")
+  createdAt DateTime    @default(now())
+}
+
+// ── Homework Assistance ───────────────────────────────────────────────
+
+model HomeworkSession {
+  id        String            @id @default(uuid())
+  studentId String
+  student   StudentProfile    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  question  String
+  subject   String?
+  topic     String?
+  mode      HomeworkMode      @default(EXPLAIN_CONCEPT)
+  context   String?
+  messages  HomeworkMessage[]
+  status    String            @default("active")
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+}
+
+enum HomeworkMode {
+  EXPLAIN_CONCEPT
+  GIVE_HINT
+  SHOW_EXAMPLE
+  CHECK_ATTEMPT
+  GUIDING_QUESTIONS
+  REVISE_FIRST
+}
+
+model HomeworkMessage {
+  id            String          @id @default(uuid())
+  sessionId     String
+  session       HomeworkSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role          String
+  content       String
+  isHint        Boolean         @default(false)
+  isFinalAnswer Boolean         @default(false)
+  createdAt     DateTime        @default(now())
+}
+
+// ── Gamification ──────────────────────────────────────────────────────
+
+model PointTransaction {
+  id          String         @id @default(uuid())
+  studentId   String
+  student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  points      Int
+  source      PointSource
+  sourceId    String?
+  description String?
+  createdAt   DateTime       @default(now())
+}
+
+enum PointSource {
+  LESSON_COMPLETION
+  BEGINNER_PASS
+  INTERMEDIATE_PASS
+  ADVANCED_PASS
+  FIRST_ATTEMPT_MASTERY
+  IMPROVEMENT
+  FLASHCARD_MASTERY
+  CONSISTENT_STUDY
+  COMPETITION
+  SUBJECT_CHALLENGE
+  REVISION_STREAK
+  ACHIEVEMENT
+  STREAK_BONUS
+}
+
+model Achievement {
+  id                  String               @id @default(uuid())
+  code                String               @unique
+  name                String
+  description         String
+  iconUrl             String?
+  pointReward         Int                  @default(0)
+  criteria            String?
+  isActive            Boolean              @default(true)
+  createdAt           DateTime             @default(now())
+  badges              Badge[]
+  studentAchievements StudentAchievement[]
+}
+
+model Badge {
+  id                  String               @id @default(uuid())
+  achievementId       String
+  achievement         Achievement          @relation(fields: [achievementId], references: [id])
+  name                String
+  description         String
+  imageUrl            String?
+  tier                Int                  @default(1)
+  createdAt           DateTime             @default(now())
+  studentAchievements StudentAchievement[]
+}
+
+model StudentAchievement {
+  id            String         @id @default(uuid())
+  studentId     String
+  student       StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  achievementId String
+  achievement   Achievement    @relation(fields: [achievementId], references: [id])
+  badgeId       String?
+  badge         Badge?         @relation(fields: [badgeId], references: [id])
+  earnedAt      DateTime       @default(now())
+
+  @@unique([studentId, achievementId])
+}
+
+model Streak {
+  id         String         @id @default(uuid())
+  studentId  String
+  student    StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  streakType String
+  count      Int            @default(1)
+  startDate  DateTime
+  lastDate   DateTime
+  isActive   Boolean        @default(true)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@unique([studentId, streakType])
+}
+
+// ── Competitions and Awards ───────────────────────────────────────────
+
+model Competition {
+  id            String             @id @default(uuid())
+  name          String
+  description   String?
+  curriculumId  String?
+  programmeId   String?
+  levelId       String?
+  subjectId     String?
+  provinceId    String?
+  districtId    String?
+  schoolId      String?
+  school        SchoolDirectory?   @relation(fields: [schoolId], references: [id])
+  scope         CompetitionScope   @default(NATIONAL)
+  startDate     DateTime
+  endDate       DateTime
+  eligibility   String?
+  rankingMethod String?
+  terms         String?
+  status        String             @default("DRAFT")
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  entries       CompetitionEntry[]
+  awards        Award[]
+}
+
+enum CompetitionScope {
+  NATIONAL
+  PROVINCE
+  DISTRICT
+  SCHOOL
+  CLASS
+}
+
+model CompetitionEntry {
+  id            String         @id @default(uuid())
+  competitionId String
+  competition   Competition    @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  studentId     String
+  student       StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  score         Float?
+  rank          Int?
+  attemptData   String?
+  integrityPass Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+
+  @@unique([competitionId, studentId])
+}
+
+model Award {
+  id             String           @id @default(uuid())
+  competitionId  String
+  competition    Competition      @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  name           String
+  description    String?
+  position       Int?
+  certificateUrl String?
+  createdAt      DateTime         @default(now())
+  recipients     AwardRecipient[]
+}
+
+model AwardRecipient {
+  id        String         @id @default(uuid())
+  awardId   String
+  award     Award          @relation(fields: [awardId], references: [id], onDelete: Cascade)
+  studentId String
+  student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  awardedAt DateTime       @default(now())
+
+  @@unique([awardId, studentId])
+}
+
+// ── Leaderboards ──────────────────────────────────────────────────────
+
+model Leaderboard {
+  id           String             @id @default(uuid())
+  name         String
+  scope        LeaderboardScope
+  curriculumId String?
+  programmeId  String?
+  levelId      String?
+  subjectId    String?
+  provinceId   String?
+  districtId   String?
+  schoolId     String?
+  period       LeaderboardPeriod
+  startDate    DateTime?
+  endDate      DateTime?
+  isActive     Boolean            @default(true)
+  createdAt    DateTime           @default(now())
+  entries      LeaderboardEntry[]
+}
+
+enum LeaderboardScope {
+  NATIONAL
+  PROVINCE
+  DISTRICT
+  CITY
+  SCHOOL
+  CURRICULUM
+  PROGRAMME
+  LEVEL
+  SUBJECT
+  COMPETITION
+}
+
+enum LeaderboardPeriod {
+  WEEKLY
+  MONTHLY
+  TERMLY
+  ANNUAL
+  COMPETITION
+}
+
+model LeaderboardEntry {
+  id              String             @id @default(uuid())
+  leaderboardId   String
+  leaderboard     Leaderboard        @relation(fields: [leaderboardId], references: [id], onDelete: Cascade)
+  studentId       String
+  student         StudentProfile     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  score           Float
+  rank            Int
+  metadata        String?            @default("{}")
+  isEligible      Boolean            @default(true)
+  privacyMode     LeaderboardPrivacy @default(PUBLIC_LIMITED)
+  parentConsented Boolean            @default(false)
+  excluded        Boolean            @default(false)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@unique([leaderboardId, studentId])
+}
+
+enum LeaderboardPrivacy {
+  PUBLIC_LIMITED
+  SCHOOL_ONLY
+  PROVINCE_ONLY
+  PRIVATE
+  COMPETITION_ONLY
+}
+
+// ── Notifications ─────────────────────────────────────────────────────
+
+model Notification {
+  id        String          @id @default(uuid())
+  userId    String
+  userType  String
+  studentId String?
+  student   StudentProfile? @relation(fields: [studentId], references: [id])
+  type      String
+  title     String
+  body      String
+  data      String?         @default("{}")
+  read      Boolean         @default(false)
+  sentAt    DateTime?
+  channel   String          @default("in_app")
+  createdAt DateTime        @default(now())
+}
+
+// ── Subject Specialist Assignments ────────────────────────────────────
+
+model SubjectSpecialistAssignment {
+  id           String               @id @default(uuid())
+  userId       String
+  user         Teacher              @relation(fields: [userId], references: [id])
+  curriculumId String
+  curriculum   CurriculumFramework  @relation(fields: [curriculumId], references: [id])
+  programmeId  String?
+  programme    CurriculumProgramme? @relation(fields: [programmeId], references: [id])
+  levelId      String?
+  level        CurriculumLevel?     @relation(fields: [levelId], references: [id])
+  subjectId    String?
+  subject      SubjectOffering?     @relation(fields: [subjectId], references: [id])
+  createdAt    DateTime             @default(now())
+
+  @@unique([userId, curriculumId, subjectId])
+}
+
+// ── Permissions ───────────────────────────────────────────────────────
+
+model Permission {
+  id              String           @id @default(uuid())
+  code            String           @unique
+  name            String
+  description     String?
+  createdAt       DateTime         @default(now())
+  rolePermissions RolePermission[]
+}
+
+model RolePermission {
+  id           String     @id @default(uuid())
+  role         UserRole
+  permissionId String
+  permission   Permission @relation(fields: [permissionId], references: [id])
+  createdAt    DateTime   @default(now())
+
+  @@unique([role, permissionId])
+}
+
+model ParentPermission {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
 }
