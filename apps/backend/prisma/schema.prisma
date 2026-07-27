@@ -1171,14 +1171,15 @@ model StudySession {
 // ── Households and Parent-Child Relationships ──────────────────────────
 
 model Household {
-  id        String                  @id @default(uuid())
-  name      String?
-  country   String                  @default("Zimbabwe")
-  language  String                  @default("en")
-  createdAt DateTime                @default(now())
-  updatedAt DateTime                @updatedAt
-  parents   ParentGuardianProfile[]
-  children  StudentProfile[]
+  id                    String                  @id @default(uuid())
+  name                  String?
+  country               String                  @default("Zimbabwe")
+  language              String                  @default("en")
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+  parents               ParentGuardianProfile[]
+  children              StudentProfile[]
+  parentGuidanceReports ParentGuidanceReport[]
 }
 
 model ParentGuardianProfile {
@@ -1280,6 +1281,16 @@ model StudentProfile {
   notifications             Notification[]
   studentGeneratedResources StudentGeneratedResource[]
   studentChats              StudentChat[]
+  tutorConversations        TutorConversation[]
+  practiceQuestions         PracticeQuestion[]
+  adaptiveDifficultyState   AdaptiveDifficultyState?
+  revisionPlans             RevisionPlan[]
+  examReadinessSnapshots    ExamReadinessSnapshot[]
+  writingSessions           WritingSession[]
+  ocrprocessingJobs         OCRProcessingJob[]
+  parentGuidanceReports     ParentGuidanceReport[]
+  explanationStyleEvents    ExplanationStyleEvent[]
+  tutorModeEvents           TutorModeEvent[]
 }
 
 model ChildAcademicProfile {
@@ -1635,23 +1646,23 @@ model RemediationPlan {
 // ── Adaptive Learner Profile ──────────────────────────────────────────
 
 model LearnerProfile {
-  id                 String           @id @default(uuid())
-  studentId          String           @unique
-  student            StudentProfile   @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  learningStyle      String?
+  id                   String           @id @default(uuid())
+  studentId            String           @unique
+  student              StudentProfile   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  learningStyle        String?
   difficultyPreference String?
-  dailyGoalMinutes   Int?
-  totalStudyTime     Int              @default(0)
-  lessonsCompleted   Int              @default(0)
-  lessonsMastered    Int              @default(0)
-  currentStreak      Int              @default(0)
-  longestStreak      Int              @default(0)
-  consistencyScore   Float            @default(0)
-  lastActivityAt     DateTime?
-  createdAt          DateTime         @default(now())
-  updatedAt          DateTime         @updatedAt
-  subjectMastery     SubjectMastery[]
-  topicMastery       TopicMastery[]
+  dailyGoalMinutes     Int?
+  totalStudyTime       Int              @default(0)
+  lessonsCompleted     Int              @default(0)
+  lessonsMastered      Int              @default(0)
+  currentStreak        Int              @default(0)
+  longestStreak        Int              @default(0)
+  consistencyScore     Float            @default(0)
+  lastActivityAt       DateTime?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  subjectMastery       SubjectMastery[]
+  topicMastery         TopicMastery[]
 }
 
 model SubjectMastery {
@@ -2161,4 +2172,521 @@ model ParentPermission {
   name        String
   description String?
   createdAt   DateTime @default(now())
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// PHASE 7 — AI TEACHING ASSISTANT & ADAPTIVE LEARNING
+// ═══════════════════════════════════════════════════════════════════════
+
+// ── AI Provider Configuration ─────────────────────────────────────────
+
+model AIProviderConfig {
+  id           String          @id @default(uuid())
+  name         String          @unique
+  providerType String // "DEEPSEEK" | "OPENAI" | "GEMINI" | "ANTHROPIC" | "GROQ" | "MOCK"
+  displayName  String
+  isActive     Boolean         @default(true)
+  priority     Int             @default(0)
+  capabilities String[] // "text", "json", "chat", "embeddings", "vision", "ocr", "speech", "transcription", "video_script"
+  models       AIModelConfig[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+}
+
+model AIModelConfig {
+  id              String           @id @default(uuid())
+  providerId      String
+  provider        AIProviderConfig @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  modelId         String // e.g. "deepseek-chat", "gpt-4o", "claude-3-opus"
+  displayName     String
+  capabilities    String[] // same as provider but model-specific
+  maxTokens       Int              @default(4096)
+  maxInputTokens  Int              @default(128000)
+  costPer1KInput  Float            @default(0)
+  costPer1KOutput Float            @default(0)
+  isActive        Boolean          @default(true)
+  isFallback      Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+}
+
+// ── AI Usage Tracking ─────────────────────────────────────────────────
+
+model AIRequestLog {
+  id               String   @id @default(uuid())
+  traceId          String   @unique
+  userId           String?
+  userRole         String?
+  studentId        String?
+  householdId      String?
+  feature          String // "tutor", "homework", "practice", "remediation", "copilot", "quality", "ocr", "audio", "revision"
+  provider         String
+  model            String
+  endpoint         String?
+  inputTokens      Int      @default(0)
+  outputTokens     Int      @default(0)
+  estimatedCost    Float    @default(0)
+  durationMs       Int      @default(0)
+  status           String // "success", "error", "timeout", "rate_limited", "filtered"
+  errorCode        String?
+  errorMessage     String?
+  inputHash        String? // SHA-256 hash of input (for dedup, not content)
+  safetyFlagged    Boolean  @default(false)
+  moderationAction String?
+  createdAt        DateTime @default(now())
+}
+
+model AIUsageRecord {
+  id                String   @id @default(uuid())
+  date              DateTime
+  userId            String?
+  studentId         String?
+  householdId       String?
+  feature           String
+  provider          String
+  model             String
+  requestCount      Int      @default(0)
+  totalInputTokens  Int      @default(0)
+  totalOutputTokens Int      @default(0)
+  estimatedCost     Float    @default(0)
+
+  @@unique([date, userId, feature, provider, model])
+}
+
+model AIUsageLimit {
+  id           String    @id @default(uuid())
+  scope        String // "global", "household", "student", "user"
+  scopeId      String? // householdId, studentId, userId (null for global)
+  feature      String // "tutor", "homework", "practice", "audio", "ocr", "total"
+  limitType    String // "daily_requests", "daily_tokens", "monthly_cost", "monthly_requests"
+  maxValue     Float
+  currentValue Float     @default(0)
+  resetAt      DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+// ── Tutor Conversation Engine ─────────────────────────────────────────
+
+model TutorConversation {
+  id               String               @id @default(uuid())
+  studentId        String
+  student          StudentProfile       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  context          TutorContext?        @relation("TutorContext")
+  title            String?
+  source           String // "lesson", "notebook", "homework", "revision", "remediation", "practice", "subject"
+  sourceId         String? // lessonId, notebookId, homeworkSessionId, etc.
+  subjectId        String?
+  levelId          String?
+  curriculumId     String?
+  mode             String               @default("explain") // from TutorMode
+  explanationStyle String?              @default("simple") // from ExplanationStyle
+  isActive         Boolean              @default(true)
+  messageCount     Int                  @default(0)
+  tokenInputTotal  Int                  @default(0)
+  tokenOutputTotal Int                  @default(0)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  messages         TutorMessage[]
+  memory           TutorMemory?
+  summary          TutorSessionSummary?
+}
+
+model TutorMessage {
+  id             String            @id @default(uuid())
+  conversationId String
+  conversation   TutorConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String // "user", "assistant", "system"
+  content        String
+  citations      String?           @default("[]") // JSON array of citations
+  contentType    String            @default("text") // "text", "question", "answer", "hint", "feedback", "correction"
+  metadata       String?           @default("{}")
+  parentVisible  Boolean           @default(false)
+  safetyChecked  Boolean           @default(false)
+  safetyAction   String?
+  tokenInput     Int               @default(0)
+  tokenOutput    Int               @default(0)
+  createdAt      DateTime          @default(now())
+}
+
+model TutorContext {
+  id                String            @id @default(uuid())
+  conversationId    String            @unique
+  conversation      TutorConversation @relation("TutorContext", fields: [conversationId], references: [id], onDelete: Cascade)
+  curriculumContext String?           @default("{}") // JSON: curriculumId, levelId, subjectId
+  lessonContext     String?           @default("{}") // JSON: lessonId, topic, objectives
+  studentProfile    String?           @default("{}") // JSON: grade, age, preferences
+  masterySnapshot   String?           @default("{}") // JSON: current mastery data
+  retrievedSources  String?           @default("[]") // JSON: grounded sources used
+  activeMemoryIds   String?           @default("[]") // JSON: memory IDs referenced
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+}
+
+model TutorMemory {
+  id             String            @id @default(uuid())
+  conversationId String            @unique
+  conversation   TutorConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sessionSummary String? // Auto-generated summary of conversation
+  studentGoals   String?           @default("[]") // JSON
+  preferences    String?           @default("{}") // JSON: explanation style, pace, etc.
+  masteredTopics String?           @default("[]") // JSON
+  weakAreas      String?           @default("[]") // JSON
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+}
+
+model TutorSessionSummary {
+  id                  String            @id @default(uuid())
+  conversationId      String            @unique
+  conversation        TutorConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  summary             String
+  keyConcepts         String?           @default("[]") // JSON
+  studentQuestions    String?           @default("[]") // JSON
+  topicsCovered       String?           @default("[]") // JSON
+  misconceptions      String?           @default("[]") // JSON
+  recommendedFollowup String?           @default("[]") // JSON
+  createdAt           DateTime          @default(now())
+}
+
+// ── Practice Questions ────────────────────────────────────────────────
+
+model PracticeQuestion {
+  id                  String            @id @default(uuid())
+  studentId           String
+  student             StudentProfile    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  curriculumId        String?
+  levelId             String?
+  subjectId           String?
+  topicId             String?
+  objectiveId         String?
+  questionType        String // "mcq", "true_false", "short_answer", "matching", "fill_blank", "calculation", "explain_reasoning", "diagram", "scenario"
+  difficulty          String // "FOUNDATION", "DEVELOPING", "PROFICIENT", "ADVANCED", "CHALLENGE"
+  questionText        String
+  options             String?           @default("[]") // JSON for MCQ/matching
+  correctAnswer       String
+  explanation         String
+  distractorRationale String?           @default("{}") // JSON
+  sourceIds           String?           @default("[]") // JSON
+  isAiGenerated       Boolean           @default(true)
+  validationStatus    String            @default("PENDING") // "PENDING", "VALIDATED", "REJECTED"
+  attempts            PracticeAttempt[]
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+}
+
+model PracticeAttempt {
+  id             String           @id @default(uuid())
+  questionId     String
+  question       PracticeQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  studentId      String
+  studentAnswer  String
+  isCorrect      Boolean
+  responseTimeMs Int?
+  hintsUsed      Int              @default(0)
+  confidence     String? // "low", "medium", "high"
+  feedback       String?
+  createdAt      DateTime         @default(now())
+}
+
+// ── Adaptive Difficulty ───────────────────────────────────────────────
+
+model AdaptiveDifficultyState {
+  id               String         @id @default(uuid())
+  studentId        String         @unique
+  student          StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subjectId        String?
+  currentBand      String         @default("DEVELOPING") // FOUNDATION → DEVELOPING → PROFICIENT → ADVANCED → CHALLENGE
+  currentScore     Float          @default(0)
+  totalQuestions   Int            @default(0)
+  correctQuestions Int            @default(0)
+  recentScores     String?        @default("[]") // JSON array of last 10 scores
+  weakObjectiveIds String?        @default("[]") // JSON
+  lastUpdated      DateTime       @default(now())
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+}
+
+// ── Revision Planner ──────────────────────────────────────────────────
+
+model RevisionPlan {
+  id               String             @id @default(uuid())
+  studentId        String
+  student          StudentProfile     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  title            String             @default("Revision Plan")
+  type             String             @default("auto") // "auto", "manual", "ai_generated"
+  dailyGoalMinutes Int                @default(60)
+  startDate        DateTime
+  endDate          DateTime?
+  isActive         Boolean            @default(true)
+  items            RevisionPlanItem[]
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+}
+
+model RevisionPlanItem {
+  id              String       @id @default(uuid())
+  planId          String
+  plan            RevisionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  date            DateTime
+  subjectId       String?
+  topicId         String?
+  lessonId        String?
+  itemType        String // "lesson_review", "flashcard", "practice_quiz", "reading", "revision_notes", "break"
+  title           String
+  description     String?
+  durationMinutes Int          @default(30)
+  priority        Int          @default(0)
+  isCompleted     Boolean      @default(false)
+  completedAt     DateTime?
+  createdAt       DateTime     @default(now())
+}
+
+// ── Exam Readiness ────────────────────────────────────────────────────
+
+model ExamReadinessSnapshot {
+  id                       String         @id @default(uuid())
+  studentId                String
+  student                  StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subjectId                String?
+  levelId                  String?
+  readiness                String // "NOT_ENOUGH_DATA", "STARTING", "DEVELOPING", "ON_TRACK", "STRONG", "REVISION_REQUIRED"
+  topicMasteryCoverage     Float          @default(0)
+  advancedQuizScore        Float?
+  practiceConsistency      Float          @default(0)
+  retentionScore           Float?
+  weakTopicCount           Int            @default(0)
+  objectiveCoverage        Float          @default(0)
+  uncompletedSyllabusCount Int            @default(0)
+  supportingReasons        String?        @default("[]") // JSON
+  createdAt                DateTime       @default(now())
+}
+
+// ── Writing Support ───────────────────────────────────────────────────
+
+model WritingSession {
+  id        String         @id @default(uuid())
+  studentId String
+  student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  title     String
+  prompt    String?
+  stage     String         @default("understand") // understand → brainstorm → outline → draft → feedback → revision → final_review
+  drafts    WritingDraft[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+}
+
+model WritingDraft {
+  id                  String         @id @default(uuid())
+  sessionId           String
+  session             WritingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  version             Int
+  content             String
+  aiFeedback          String?        @default("{}") // JSON
+  changesFromPrevious String?        @default("{}") // JSON: what the student changed
+  createdAt           DateTime       @default(now())
+}
+
+// ── Content Quality & Copilot ─────────────────────────────────────────
+
+model ContentQualityCheck {
+  id              String                @id @default(uuid())
+  resourceId      String? // GeneratedResource ID
+  lessonId        String?
+  quizId          String?
+  flashcardDeckId String?
+  status          String                @default("PENDING") // "PENDING", "RUNNING", "COMPLETED", "FAILED"
+  overallRating   String? // "PASS", "WARN", "FAIL"
+  issues          ContentQualityIssue[]
+  checkedAt       DateTime?
+  createdAt       DateTime              @default(now())
+}
+
+model ContentQualityIssue {
+  id          String              @id @default(uuid())
+  checkId     String
+  check       ContentQualityCheck @relation(fields: [checkId], references: [id], onDelete: Cascade)
+  severity    String // "ERROR", "WARNING", "SUGGESTION"
+  category    String // "syllabus_alignment", "age_appropriateness", "reading_level", "duplicate", "missing_example", "missing_citation", "question_ambiguity", "incorrect_answer", "unbalanced_difficulty", "unsafe_content", "broken_media", "missing_transcript", "unsupported_claim"
+  description String
+  location    String? // JSON pointer or section reference
+  suggestion  String?
+  isResolved  Boolean             @default(false)
+  createdAt   DateTime            @default(now())
+}
+
+// ── Safety & Moderation ───────────────────────────────────────────────
+
+model ModerationCase {
+  id         String    @id @default(uuid())
+  status     String    @default("OPEN") // "OPEN", "REVIEWED", "RESOLVED", "ESCALATED"
+  severity   String // "LOW", "MEDIUM", "HIGH", "CRITICAL"
+  category   String // "prompt_injection", "harmful_content", "self_harm", "sexual_content", "violence", "bullying", "personal_data", "unsafe_file", "academic_integrity", "abuse"
+  source     String // "tutor", "homework", "practice", "upload", "chat", "review"
+  sourceId   String?
+  studentId  String?
+  reportedBy String? // userId or "system"
+  content    String // The flagged content
+  aiResponse String? // What the AI was about to respond with
+  action     String? // "blocked", "warned", "allowed", "escalated"
+  resolution String?
+  reviewedBy String? // admin userId
+  reviewedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model SafetyEvent {
+  id        String   @id @default(uuid())
+  eventType String // "prompt_injection_attempt", "content_filter_triggered", "rate_limit_exceeded", "unauthorized_source_access", "private_data_exposure_attempt"
+  severity  String // "INFO", "WARNING", "CRITICAL"
+  studentId String?
+  userId    String?
+  source    String
+  sourceId  String?
+  details   String?  @default("{}") // JSON
+  ipAddress String?
+  createdAt DateTime @default(now())
+}
+
+// ── Prompt Management ─────────────────────────────────────────────────
+
+model PromptVersion {
+  id                 String             @id @default(uuid())
+  templateId         String
+  template           PromptTemplateBase @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  version            Int
+  systemInstructions String
+  userPromptTemplate String
+  outputSchema       String? // JSON Schema
+  changeNotes        String?
+  createdBy          String?
+  isActive           Boolean            @default(false)
+  activatedAt        DateTime?
+  createdAt          DateTime           @default(now())
+}
+
+model PromptTemplateBase {
+  id          String          @id @default(uuid())
+  key         String          @unique // "tutor.explain", "homework.hint", "practice.generate", etc.
+  name        String
+  description String?
+  category    String // "tutor", "homework", "practice", "remediation", "copilot", "quality", "revision", "guidance"
+  versions    PromptVersion[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+// ── Audio & OCR Jobs ─────────────────────────────────────────────────
+
+model AudioGenerationJob {
+  id            String    @id @default(uuid())
+  studentId     String?
+  text          String
+  textHash      String // SHA-256 for dedup
+  voice         String    @default("default")
+  speed         Float     @default(1.0)
+  format        String    @default("mp3")
+  status        String    @default("PENDING") // "PENDING", "GENERATING", "COMPLETED", "FAILED"
+  outputPath    String?
+  durationMs    Int?
+  fileSizeBytes Int?
+  provider      String?
+  model         String?
+  estimatedCost Float     @default(0)
+  errorMessage  String?
+  createdAt     DateTime  @default(now())
+  completedAt   DateTime?
+}
+
+model OCRProcessingJob {
+  id                 String         @id @default(uuid())
+  studentId          String
+  student            StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  imagePath          String
+  originalImagePath  String // Preserve original
+  status             String         @default("PENDING") // "PENDING", "PROCESSING", "COMPLETED", "FAILED", "AWAITING_CONFIRMATION"
+  extractedText      String?
+  correctedText      String? // Student-corrected version
+  rotationAngle      Float          @default(0)
+  contrastEnhanced   Boolean        @default(false)
+  diagramDetected    Boolean        @default(false)
+  mathDetected       Boolean        @default(false)
+  predictedSubjectId String?
+  predictedTopicId   String?
+  confirmedSubjectId String?
+  confirmedTopicId   String?
+  provider           String?
+  model              String?
+  estimatedCost      Float          @default(0)
+  errorMessage       String?
+  createdAt          DateTime       @default(now())
+  completedAt        DateTime?
+  studentConfirmedAt DateTime?
+}
+
+// ── Parent AI Guidance ───────────────────────────────────────────────
+
+model ParentGuidanceReport {
+  id                      String          @id @default(uuid())
+  householdId             String
+  household               Household       @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  studentId               String?
+  student                 StudentProfile? @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  type                    String // "weekly", "daily", "alert", "positive", "custom"
+  title                   String
+  summary                 String
+  subjectStrengths        String?         @default("[]") // JSON
+  topicsNeedingSupport    String?         @default("[]") // JSON
+  suggestedQuestions      String?         @default("[]") // JSON
+  homeActivities          String?         @default("[]") // JSON
+  revisionReminders       String?         @default("[]") // JSON
+  inactivityAlert         Boolean         @default(false)
+  positiveMessages        String?         @default("[]") // JSON
+  recommendedStudyMinutes Int?
+  breakRecommended        Boolean         @default(false)
+  evidenceSummary         String?
+  parentRead              Boolean         @default(false)
+  parentFeedback          String? // helpful/not_helpful
+  createdAt               DateTime        @default(now())
+}
+
+// ── Admin AI Control ──────────────────────────────────────────────────
+
+model AIFeatureFlag {
+  id        String   @id @default(uuid())
+  feature   String   @unique // "tutor", "homework_socratic", "practice_generation", "remediation", "revision_planner", "exam_readiness", "parent_guidance", "copilot", "quality_checker", "ocr", "audio"
+  isEnabled Boolean  @default(true)
+  minRole   String?  @default("STUDENT") // minimum role required
+  limits    String?  @default("{}") // JSON of feature-specific limits
+  config    String?  @default("{}") // JSON of feature-specific config
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+}
+
+// ── Explanation Style Evidence ────────────────────────────────────────
+
+model ExplanationStyleEvent {
+  id              String         @id @default(uuid())
+  studentId       String
+  student         StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  style           String // "simple", "step_by_step", "visual", "real_life", "zim_example", "formula_first", "story", "practice_first", "audio"
+  source          String // "student_choice", "ai_recommended", "parent_set", "auto_detected"
+  context         String? // subject, topic, or lesson context
+  engagementScore Float? // how well the student engaged with this style
+  createdAt       DateTime       @default(now())
+}
+
+// ── Tutor Mode Tracking ───────────────────────────────────────────────
+
+model TutorModeEvent {
+  id             String         @id @default(uuid())
+  studentId      String
+  student        StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  conversationId String?
+  mode           String // The tutor mode used
+  source         String // "lesson", "notebook", "homework", "revision", "remediation"
+  sourceId       String?
+  rating         Int? // Student feedback 1-5 (optional)
+  createdAt      DateTime       @default(now())
 }

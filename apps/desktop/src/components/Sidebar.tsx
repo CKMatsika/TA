@@ -6,11 +6,16 @@ const links = [
   { to: "/notebook", label: "Notebook", mark: "02" },
   { to: "/lessons", label: "Lessons", mark: "03" },
   { to: "/studio", label: "Content Studio", mark: "04" },
-  { to: "/resources", label: "Student Resources", mark: "05" },
-  { to: "/dashboard", label: "Student Dashboard", mark: "06" },
-  { to: "/parent", label: "Parent Portal", mark: "07" },
-  { to: "/student-portal", label: "Student Portal", mark: "08" },
-  { to: "/specialist", label: "Subject Specialist", mark: "09" },
+  { to: "/tutor", label: "AI Tutor", mark: "05" },
+  { to: "/practice", label: "Practice", mark: "06" },
+  { to: "/writing", label: "Writing Support", mark: "07" },
+  { to: "/revision", label: "Revision Planner", mark: "08" },
+  { to: "/homework", label: "Homework Help", mark: "09" },
+  { to: "/resources", label: "Student Resources", mark: "10" },
+  { to: "/dashboard", label: "Student Dashboard", mark: "11" },
+  { to: "/parent", label: "Parent Portal", mark: "12" },
+  { to: "/student-portal", label: "Student Portal", mark: "13" },
+  { to: "/specialist", label: "Subject Specialist", mark: "14" },
 ];
 
 export default function Sidebar() {

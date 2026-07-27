@@ -32,6 +32,8 @@ import studentResourcesRouter from "./routes/student-resources.js";
 import masteryRouter from "./routes/mastery.js";
 import competitionsRouter from "./routes/competitions.js";
 import notificationsRouter from "./routes/notifications.js";
+import aiTutorRouter from "./routes/ai-tutor.js";
+import aiServicesRouter from "./routes/ai-services.js";
 
 const app = express();
 
@@ -69,6 +71,8 @@ app.use("/api/v1/student-resources", studentResourcesRouter);
 app.use("/api/v1/mastery", masteryRouter);
 app.use("/api/v1/competitions", competitionsRouter);
 app.use("/api/v1/notifications", notificationsRouter);
+app.use("/api/v1/ai-tutor", aiTutorRouter);
+app.use("/api/v1/ai-services", aiServicesRouter);
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });

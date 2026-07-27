@@ -1,5 +1,6 @@
 import prisma from "./database.js";
 import { getDefaultAiProvider } from "./ai-provider.js";
+import { defaultRegistry } from "./ai/index.js";
 import { getActiveTemplate } from "./prompt-template-repository.js";
 import { createJob, updateJobStatus, completeJob, failJob } from "./generation-queue.js";
 import * as resourceRepo from "./resource-repository.js";
@@ -75,7 +76,14 @@ export async function generateResource(params: {
 
     let raw: string;
     if (params.useMock) {
-      raw = generateMockResponse(params.resourceType, params.title, sourceContext);
+      const mockProvider = defaultRegistry.getProvider("mock")!;
+      const response = await mockProvider.chat(
+        [
+          { role: "user", content: `Generate ${params.resourceType} for "${params.title}"\n\n${sourceContext}` },
+        ],
+        { jsonMode: true }
+      );
+      raw = response.content;
     } else {
       const systemInstructions = template?.systemInstructions ?? getDefaultSystemInstructions(params.resourceType);
       const userPrompt = template
