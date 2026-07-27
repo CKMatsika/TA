@@ -185,7 +185,8 @@ describe("Provider Configuration", () => {
   });
 
   it("lists providers via API", async () => {
-    const res = await request(app).get("/api/v1/ai-services/providers");
+    if (!parentToken) return;
+    const res = await request(app).get("/api/v1/ai/config/providers").set("Authorization", `Bearer ${parentToken}`);
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
   });
@@ -228,52 +229,54 @@ describe("Feature Flags", () => {
 });
 
 describe("AI Tutor API Routes", () => {
-  it("POST /ai-tutor/tutor/conversations", async () => {
+  it("POST /ai/learning/tutor/conversations", async () => {
     if (!studentId || !parentToken) return;
     const res = await request(app)
-      .post("/api/v1/ai-tutor/tutor/conversations")
+      .post("/api/v1/ai/learning/tutor/conversations")
       .set("Authorization", `Bearer ${parentToken}`)
       .send({ studentId, source: "practice", mode: "explain_simply" });
     expect(res.status).toBe(201);
     expect(res.body).toHaveProperty("id");
   });
 
-  it("GET /ai-tutor/tutor/conversations/active/:studentId", async () => {
+  it("GET /ai/learning/tutor/conversations/active/:studentId", async () => {
     if (!studentId || !parentToken) return;
     const res = await request(app)
-      .get(`/api/v1/ai-tutor/tutor/conversations/active/${studentId}`)
+      .get(`/api/v1/ai/learning/tutor/conversations/active/${studentId}`)
       .set("Authorization", `Bearer ${parentToken}`);
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
   });
 
-  it("GET /ai-tutor/flags returns feature flags", async () => {
-    const res = await request(app).get("/api/v1/ai-tutor/flags");
+  it("GET /ai/config/flags returns feature flags", async () => {
+    if (!parentToken) return;
+    const res = await request(app).get("/api/v1/ai/config/flags").set("Authorization", `Bearer ${parentToken}`);
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
   });
 });
 
 describe("AI Services API Routes", () => {
-  it("GET /ai-services/usage/limits returns limits", async () => {
-    const res = await request(app).get("/api/v1/ai-services/usage/limits");
+  it("GET /ai/config/usage/limits returns limits", async () => {
+    if (!parentToken) return;
+    const res = await request(app).get("/api/v1/ai/config/usage/limits").set("Authorization", `Bearer ${parentToken}`);
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
   });
 
-  it("GET /ai-services/summaries returns list", async () => {
+  it("GET /ai/services/summaries returns list", async () => {
     if (!studentId) return;
     const res = await request(app)
-      .get(`/api/v1/ai-services/summaries?studentId=${studentId}`)
+      .get(`/api/v1/ai/services/summaries?studentId=${studentId}`)
       .set("Authorization", `Bearer ${parentToken}`);
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
   });
 
-  it("GET /ai-services/remediation returns plans", async () => {
+  it("GET /ai/services/remediation returns plans", async () => {
     if (!studentId) return;
     const res = await request(app)
-      .get(`/api/v1/ai-services/remediation?studentId=${studentId}`)
+      .get(`/api/v1/ai/services/remediation?studentId=${studentId}`)
       .set("Authorization", `Bearer ${parentToken}`);
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);

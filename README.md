@@ -292,9 +292,129 @@ Embeddings are stored as binary for vector search.
 | POST | `/api/v1/student-resources/resources` | Create resource (studentProfileId, notebookId, resourceType, title) |
 | GET | `/api/v1/student-resources/resources?studentProfileId=` | List resources |
 
+## Phase 7 — AI Teaching Assistant
+
+Phase 7 adds an AI-powered teaching assistant with tutor conversation engine, adaptive practice, revision planner, writing support, Socratic homework help, parent guidance, safety moderation, and a Subject Specialist copilot.
+
+### AI Route Structure (modular)
+
+All AI routes are under `/api/v1/ai/`:
+
+| Path | Description |
+|------|-------------|
+| `ai/learning/tutor/conversations` | Tutor conversation CRUD + chat |
+| `ai/learning/practice/generate` | Generate practice questions |
+| `ai/learning/practice/attempts` | Record practice attempts |
+| `ai/learning/adaptive/state/:studentId` | Get adaptive difficulty state |
+| `ai/learning/revision/plans` | Revision plan CRUD |
+| `ai/learning/revision/items/:id/complete` | Complete revision item |
+| `ai/learning/exam-readiness/assess/:studentId/:subjectId` | Assess exam readiness |
+| `ai/writing/sessions` | Writing session CRUD + drafts + feedback |
+| `ai/assist/copilot/run` | Run Subject Specialist copilot action |
+| `ai/assist/copilot/draft-lesson` | Draft lesson plan (AI) |
+| `ai/assist/homework/socratic-response` | Generate Socratic homework guidance |
+| `ai/assist/homework/check-attempt` | Check homework attempt |
+| `ai/safety/quality/check` | Check content quality (AI) |
+| `ai/safety/moderation/check` | Moderate content for safety |
+| `ai/safety/moderation/cases/:id` | Get moderation case |
+| `ai/safety/moderation/safety-events` | List recent safety events |
+| `ai/safety/parent-guidance/generate` | Generate parent guidance report |
+| `ai/safety/parent-guidance/reports/:householdId` | List parent guidance reports |
+| `ai/services/audio` | Audio generation job CRUD |
+| `ai/services/ocr` | OCR processing job CRUD |
+| `ai/services/summaries` | Tutor session summaries |
+| `ai/services/remediation` | Knowledge gap analysis + remediation plans |
+| `ai/config/providers` | List AI providers (read-only) |
+| `ai/config/models` | List AI models (read-only) |
+| `ai/config/flags` | List feature flags (read-only) |
+| `ai/config/usage/limits` | View usage limits & records |
+| `ai/admin/providers` | CRUD AI providers (admin) |
+| `ai/admin/models` | CRUD AI models (admin) |
+| `ai/admin/prompts/templates` | Manage prompt templates (admin) |
+| `ai/admin/flags/:feature` | Toggle feature flags (admin) |
+| `ai/admin/usage/limits` | Set usage limits (admin) |
+| `ai/admin/moderation/cases/:id/resolve` | Resolve moderation cases (admin/reviewer) |
+
+### AI Provider Abstraction
+
+Supports DeepSeek, OpenAI, Gemini, Anthropic, Groq, and mock mode. Configure via `.env`:
+
+| Variable | Description |
+|----------|-------------|
+| `AI_PROVIDER` | Primary provider (deepseek, openai, gemini, anthropic, groq) |
+| `AI_USE_MOCK` | `true` to use mock responses |
+| `AI_ENABLE_TUTOR` | Enable tutor feature |
+| `AI_ENABLE_ADAPTIVE` | Enable adaptive difficulty |
+| `AI_ENABLE_REVISION` | Enable revision planner |
+| `AI_ENABLE_CONTENT_CHECK` | Enable content quality checks |
+| `AI_ENABLE_MODERATION` | Enable content moderation |
+| `AI_ENABLE_PARENT_GUIDANCE` | Enable parent guidance |
+| `AI_DAILY_CHAT_LIMIT` | Max chats per day per student |
+| `AI_MONTHLY_HOUSEHOLD_LIMIT` | Max AI requests per household per month |
+
+### Desktop UI (Phase 7 pages)
+
+| Route | Page | Description |
+|-------|------|-------------|
+| `/tutor` | AITutor | AI tutor conversation interface |
+| `/practice` | Practice | Adaptive practice questions |
+| `/writing` | Writing | Writing support with drafts & feedback |
+| `/revision` | Revision | AI-powered revision planner |
+| `/homework` | HomeworkHelp | Socratic homework assistant |
+| `/specialist` | SubjectSpecialist | Curriculum + competition + AI copilot |
+| `/parent` | ParentPortal | Child monitoring + AI guidance reports |
+| `/admin/ai` | AdminAIControl | Provider config, flags, moderation, usage limits |
+
+## Security
+
+- **Global auth enforcement**: All `/api/v1/*` endpoints require a valid JWT (Bearer token) except `/auth/*`, `/parent/register`, and `/parent/verify-email`. Applied at the Express middleware level in `src/app.ts`.
+- **Role-based access**: Admin endpoints (`/api/v1/ai/admin/*`) require `PLATFORM_ADMIN`, `SUPER_ADMIN`, or appropriate role (verified via `requireRole` middleware in `src/middleware/auth-middleware.ts`).
+- **Token validation**: JWT access tokens (default 24h expiry) verified on every request via `verifyToken()`.
+
+## Environment Variables
+
+Copy `.env.example` to `.env` and configure:
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `DATABASE_URL` | Yes | — | PostgreSQL connection string |
+| `SHADOW_DATABASE_URL` | No | Derived from DATABASE_URL | Shadow DB for migrations |
+| `JWT_SECRET` | Yes | — | JWT signing secret |
+| `JWT_EXPIRES_IN` | No | `24h` | Access token expiry |
+| `AI_PROVIDER` | No | `deepseek` | Default AI provider |
+| `DEEPSEEK_API_KEY` | For DeepSeek | — | API key |
+| `OPENAI_API_KEY` | For OpenAI | — | API key |
+| `GEMINI_API_KEY` | For Gemini | — | API key |
+| `ANTHROPIC_API_KEY` | For Anthropic | — | API key |
+| `GROQ_API_KEY` | For Groq | — | API key |
+
+## Testing
+
+```bash
+# Run all backend tests
+cd apps/backend && npx vitest run --reporter=verbose
+
+# Run specific test file
+npx vitest run src/__tests__/phase7-security.test.ts
+
+# Type check
+npx tsc --noEmit
+```
+
+Test coverage:
+- **51 Phase 6+7 integration tests** (`phase6.test.ts`, `phase7.test.ts`) — covers parent registration, add-child wizard, home curriculum, learning, gamification, competitions, tutor conversations, writing, audio/OCR, providers, usage limits, feature flags, remediation
+- **42 security & validation tests** (`phase7-security.test.ts`) — covers auth enforcement (21 Phase 7 + 8 Phase 6 endpoints), valid/invalid token auth, public endpoint accessibility, admin role protection (3 endpoints), input validation, moderation check
+
+## CI/CD
+
+GitHub Actions workflow (`.github/workflows/ci.yml`):
+- Runs backend tests against PostgreSQL 16
+- Type-checks backend and desktop
+- Triggered on push to `main` and `phase-*` branches
+
 ## Notes
 
 - PostgreSQL is on port 5433 (not the default 5432)
 - The desktop UI defaults to `useMock: true` for all generation
 - WebSocket runs on `/ws` path
-- Auth middleware available but not enforced on existing routes (progressive rollout)
+- Auth middleware is enforced globally (see Security section)

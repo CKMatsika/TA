@@ -161,37 +161,41 @@ describe("Add Child Wizard", () => {
 
 describe("Home Curriculum", () => {
   it("GET /home-curriculum/authorities", async () => {
-    const res = await request(app).get("/api/v1/home-curriculum/authorities");
+    if (!authToken) return;
+    const res = await request(app).get("/api/v1/home-curriculum/authorities").set("Authorization", `Bearer ${authToken}`);
     expect(res.status).toBe(200);
     const data = res.body.data ?? res.body;
     expect(Array.isArray(data)).toBe(true);
   });
 
   it("GET /home-curriculum/frameworks", async () => {
-    const res = await request(app).get("/api/v1/home-curriculum/frameworks");
+    if (!authToken) return;
+    const res = await request(app).get("/api/v1/home-curriculum/frameworks").set("Authorization", `Bearer ${authToken}`);
     expect(res.status).toBe(200);
   });
 
   it("GET /home-curriculum/levels/:id/subjects", async () => {
-    if (!seedLevelId) return;
-    const res = await request(app).get(`/api/v1/home-curriculum/levels/${seedLevelId}/subjects`);
+    if (!seedLevelId || !authToken) return;
+    const res = await request(app).get(`/api/v1/home-curriculum/levels/${seedLevelId}/subjects`).set("Authorization", `Bearer ${authToken}`);
     expect(res.status).toBe(200);
   });
 
   it("GET /home-curriculum/frameworks/:id/levels", async () => {
     const fw = await prisma.curriculumFramework.findFirst();
-    if (!fw) return;
-    const res = await request(app).get(`/api/v1/home-curriculum/frameworks/${fw.id}/levels`);
+    if (!fw || !authToken) return;
+    const res = await request(app).get(`/api/v1/home-curriculum/frameworks/${fw.id}/levels`).set("Authorization", `Bearer ${authToken}`);
     expect(res.status).toBe(200);
   });
 
   it("GET /parent/geography/countries", async () => {
-    const res = await request(app).get("/api/v1/parent/geography/countries");
+    if (!authToken) return;
+    const res = await request(app).get("/api/v1/parent/geography/countries").set("Authorization", `Bearer ${authToken}`);
     expect(res.status).toBe(200);
   });
 
   it("GET /parent/schools/search", async () => {
-    const res = await request(app).get("/api/v1/parent/schools/search?country=Zimbabwe");
+    if (!authToken) return;
+    const res = await request(app).get("/api/v1/parent/schools/search?country=Zimbabwe").set("Authorization", `Bearer ${authToken}`);
     expect(res.status).toBe(200);
   });
 });
@@ -210,7 +214,8 @@ describe("Learning & Homework", () => {
 
 describe("Gamification", () => {
   it("GET /gamification/leaderboard", async () => {
-    const res = await request(app).get("/api/v1/gamification/leaderboard");
+    if (!authToken) return;
+    const res = await request(app).get("/api/v1/gamification/leaderboard").set("Authorization", `Bearer ${authToken}`);
     expect(res.status).toBe(200);
   });
 
@@ -242,7 +247,8 @@ describe("Gamification", () => {
 
 describe("Competitions", () => {
   it("GET /competitions/competitions lists competitions", async () => {
-    const res = await request(app).get("/api/v1/competitions/competitions");
+    if (!authToken) return;
+    const res = await request(app).get("/api/v1/competitions/competitions").set("Authorization", `Bearer ${authToken}`);
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body.data ?? res.body)).toBe(true);
   });

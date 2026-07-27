@@ -16,6 +16,7 @@ const links = [
   { to: "/parent", label: "Parent Portal", mark: "12" },
   { to: "/student-portal", label: "Student Portal", mark: "13" },
   { to: "/specialist", label: "Subject Specialist", mark: "14" },
+  { to: "/admin/ai", label: "AI Control Centre", mark: "15" },
 ];
 
 export default function Sidebar() {

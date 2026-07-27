@@ -1,5 +1,6 @@
 import { Router } from "express";
 import prisma from "../services/database.js";
+import { requireRole, AuthenticatedRequest } from "../middleware/auth-middleware.js";
 import {
   createAudioJob,
   getAudioJob,
@@ -170,7 +171,7 @@ router.get("/providers/:providerId", async (req, res) => {
   }
 });
 
-router.post("/providers", async (req, res) => {
+router.post("/providers", requireRole("PLATFORM_ADMIN", "SUPER_ADMIN"), async (req, res) => {
   try {
     const provider = await createProvider(req.body);
     res.status(201).json(provider);
@@ -179,7 +180,7 @@ router.post("/providers", async (req, res) => {
   }
 });
 
-router.put("/providers/:providerId", async (req, res) => {
+router.put("/providers/:providerId", requireRole("PLATFORM_ADMIN", "SUPER_ADMIN"), async (req, res) => {
   try {
     const provider = await updateProvider(req.params.providerId, req.body);
     res.json(provider);
@@ -188,7 +189,7 @@ router.put("/providers/:providerId", async (req, res) => {
   }
 });
 
-router.delete("/providers/:providerId", async (req, res) => {
+router.delete("/providers/:providerId", requireRole("PLATFORM_ADMIN", "SUPER_ADMIN"), async (req, res) => {
   try {
     await deleteProvider(req.params.providerId);
     res.json({ deleted: true });
@@ -216,7 +217,7 @@ router.get("/models/:modelId", async (req, res) => {
   }
 });
 
-router.post("/models", async (req, res) => {
+router.post("/models", requireRole("PLATFORM_ADMIN", "SUPER_ADMIN"), async (req, res) => {
   try {
     const model = await createModel(req.body);
     res.status(201).json(model);
@@ -225,7 +226,7 @@ router.post("/models", async (req, res) => {
   }
 });
 
-router.put("/models/:modelId", async (req, res) => {
+router.put("/models/:modelId", requireRole("PLATFORM_ADMIN", "SUPER_ADMIN"), async (req, res) => {
   try {
     const model = await updateModel(req.params.modelId, req.body);
     res.json(model);
@@ -234,7 +235,7 @@ router.put("/models/:modelId", async (req, res) => {
   }
 });
 
-router.delete("/models/:modelId", async (req, res) => {
+router.delete("/models/:modelId", requireRole("PLATFORM_ADMIN", "SUPER_ADMIN"), async (req, res) => {
   try {
     await deleteModel(req.params.modelId);
     res.json({ deleted: true });
@@ -258,7 +259,7 @@ router.get("/usage/limits", async (req, res) => {
   }
 });
 
-router.post("/usage/limits", async (req, res) => {
+router.post("/usage/limits", requireRole("PLATFORM_ADMIN", "SUPER_ADMIN"), async (req, res) => {
   try {
     const limit = await setLimit(req.body);
     res.status(201).json(limit);

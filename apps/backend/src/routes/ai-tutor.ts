@@ -1,5 +1,6 @@
 import { Router } from "express";
 import prisma from "../services/database.js";
+import { requireAuth, requireRole, AuthenticatedRequest } from "../middleware/auth-middleware.js";
 import {
   createTutorConversation,
   generateTutorResponse,
@@ -304,7 +305,7 @@ router.get("/moderation/cases/:id", async (req, res) => {
   }
 });
 
-router.patch("/moderation/cases/:id/resolve", async (req, res) => {
+router.patch("/moderation/cases/:id/resolve", requireRole("PLATFORM_ADMIN", "SUPER_ADMIN", "REVIEWER"), async (req, res) => {
   try {
     const { resolution, reviewedBy } = req.body;
     const case_ = await resolveModerationCase(req.params.id, resolution, reviewedBy);
@@ -519,7 +520,7 @@ router.get("/homework/sessions/:id/summary", async (req, res) => {
 // PROMPT TEMPLATES
 // ═══════════════════════════════════════════════════════════════════════
 
-router.post("/prompts/templates", async (req, res) => {
+router.post("/prompts/templates", requireRole("PLATFORM_ADMIN", "SUPER_ADMIN", "CONTENT_ADMIN"), async (req, res) => {
   try {
     const template = await createTemplate(req.body);
     res.status(201).json(template);
@@ -528,7 +529,7 @@ router.post("/prompts/templates", async (req, res) => {
   }
 });
 
-router.post("/prompts/templates/:id/versions", async (req, res) => {
+router.post("/prompts/templates/:id/versions", requireRole("PLATFORM_ADMIN", "SUPER_ADMIN", "CONTENT_ADMIN"), async (req, res) => {
   try {
     const version = await createTemplateVersion({ templateId: req.params.id, ...req.body });
     res.status(201).json(version);
@@ -537,7 +538,7 @@ router.post("/prompts/templates/:id/versions", async (req, res) => {
   }
 });
 
-router.post("/prompts/templates/:templateId/versions/:versionId/activate", async (req, res) => {
+router.post("/prompts/templates/:templateId/versions/:versionId/activate", requireRole("PLATFORM_ADMIN", "SUPER_ADMIN", "CONTENT_ADMIN"), async (req, res) => {
   try {
     const version = await activateVersion(req.params.templateId, req.params.versionId);
     res.json(version);
@@ -608,7 +609,7 @@ router.get("/flags/:feature", async (req, res) => {
   }
 });
 
-router.put("/flags/:feature", async (req, res) => {
+router.put("/flags/:feature", requireRole("PLATFORM_ADMIN", "SUPER_ADMIN"), async (req, res) => {
   try {
     const flag = await setFlag(req.params.feature, req.body);
     res.json(flag);

@@ -44,7 +44,7 @@ export default function AITutor() {
 
   const fetchConversations = async (sid: string) => {
     try {
-      const res = await fetch(`${API}/ai-tutor/tutor?studentId=${encodeURIComponent(sid)}`, { headers: authHeaders() });
+      const res = await fetch(`${API}/ai/learning/tutor/conversations/active/${encodeURIComponent(sid)}`, { headers: authHeaders() });
       if (res.ok) setConversations(await res.json());
     } catch {}
   };
@@ -52,9 +52,9 @@ export default function AITutor() {
   const createConversation = async () => {
     if (!studentId) return;
     try {
-      const res = await fetch(`${API}/ai-tutor/tutor`, {
+      const res = await fetch(`${API}/ai/learning/tutor/conversations`, {
         method: "POST", headers: authHeaders(),
-        body: JSON.stringify({ studentId, source: "practice", mode, explanationStyle: style, title: `Tutor session - ${new Date().toLocaleDateString()}` }),
+        body: JSON.stringify({ studentId, source: "practice", mode, explanationStyle: style }),
       });
       if (res.ok) {
         const conv = await res.json();
@@ -69,7 +69,7 @@ export default function AITutor() {
   const loadMessages = async (convId: string) => {
     setActiveConv(convId);
     try {
-      const res = await fetch(`${API}/ai-tutor/tutor/${convId}/messages`, { headers: authHeaders() });
+      const res = await fetch(`${API}/ai/learning/tutor/conversations/${convId}/messages`, { headers: authHeaders() });
       if (res.ok) setMessages(await res.json());
     } catch {}
   };
@@ -81,13 +81,13 @@ export default function AITutor() {
     setInput("");
     setLoading(true);
     try {
-      const res = await fetch(`${API}/ai-tutor/tutor/${activeConv}/chat`, {
+      const res = await fetch(`${API}/ai/learning/tutor/conversations/${activeConv}/chat`, {
         method: "POST", headers: authHeaders(),
-        body: JSON.stringify({ content: userMsg.content, mode }),
+        body: JSON.stringify({ message: userMsg.content, mode }),
       });
       if (res.ok) {
         const data = await res.json();
-        setMessages(prev => [...prev, { role: "assistant", content: data.response, mode: data.mode, createdAt: new Date().toISOString() }]);
+        setMessages(prev => [...prev, { role: "assistant", content: data.message?.content || data.response || JSON.stringify(data), mode: data.mode, createdAt: new Date().toISOString() }]);
       }
     } catch {}
     setLoading(false);

@@ -12,6 +12,7 @@ export default function ParentPortal() {
   const [guidance, setGuidance] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"children" | "guidance">("children");
+  const [genGuidanceLoading, setGenGuidanceLoading] = useState(false);
 
   const token = () => localStorage.getItem("accessToken");
   const authHeaders = (): Record<string, string> => ({ Authorization: `Bearer ${token()}` });
@@ -181,15 +182,32 @@ export default function ParentPortal() {
 
       {activeTab === "guidance" && (
         <div className="panel">
-          <h3>Parent Guidance</h3>
-          <p className="panel-hint">Tips and resources to help your children learn</p>
-          {guidance.length === 0 && <p style={{ fontSize: 13, color: "#5b6b64", marginTop: 12 }}>No guidance resources yet. Check back as your children progress.</p>}
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+            <div>
+              <h3 style={{ margin: 0 }}>Parent Guidance</h3>
+              <p className="panel-hint" style={{ margin: "4px 0 0" }}>AI-powered tips and resources to help your children learn</p>
+            </div>
+            <button onClick={async () => {
+              if (!dashboard?.household?.id) return;
+              setGenGuidanceLoading(true);
+              try {
+                const r = await fetch(`${API}/ai/safety/parent-guidance/generate`, { method: "POST", headers: authHeaders(), body: JSON.stringify({ householdId: dashboard.household.id, studentIds: (dashboard.children || []).map((c: any) => c.id) }) });
+                if (r.ok) loadGuidance();
+                else alert("Failed to generate guidance");
+              } catch { alert("Network error"); }
+              setGenGuidanceLoading(false);
+            }} disabled={genGuidanceLoading} style={{ padding: "8px 16px", border: "none", borderRadius: 8, background: "var(--ink-900)", color: "#fff", fontWeight: 600, fontSize: 13, cursor: "pointer", whiteSpace: "nowrap" }}>
+              {genGuidanceLoading ? "Generating..." : "Generate AI Report"}
+            </button>
+          </div>
+          {guidance.length === 0 && <p style={{ fontSize: 13, color: "#5b6b64", marginTop: 12 }}>No guidance resources yet. Click "Generate AI Report" to create one.</p>}
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 12 }}>
             {guidance.map((g: any) => (
               <div key={g.id} style={{ background: "#fff", border: "1px solid var(--chalk-200)", borderRadius: 10, padding: "14px 18px" }}>
                 <strong style={{ fontSize: 14 }}>{g.guidanceText?.slice(0, 80)}{g.guidanceText?.length > 80 ? "..." : ""}</strong>
                 {g.summaryText && <p style={{ fontSize: 12, color: "#5b6b64", marginTop: 4 }}>{g.summaryText}</p>}
                 {g.focusArea && <p style={{ fontSize: 11, color: "#9ca3af", marginTop: 4 }}>Focus: {g.focusArea}</p>}
+                {g.createdAt && <p style={{ fontSize: 10, color: "#d4d4d4", marginTop: 4 }}>{new Date(g.createdAt).toLocaleDateString()}</p>}
               </div>
             ))}
           </div>

@@ -16,6 +16,7 @@ import StudentDashboard from "./pages/StudentDashboard";
 import ParentPortal from "./pages/ParentPortal";
 import StudentPortal from "./pages/StudentPortal";
 import SubjectSpecialist from "./pages/SubjectSpecialist";
+import AdminAIControl from "./pages/AdminAIControl";
 
 function AppContent() {
   const { user, loading } = useAuth();
@@ -43,6 +44,7 @@ function AppContent() {
           <Route path="/parent" element={<ParentPortal />} />
           <Route path="/student-portal" element={<StudentPortal />} />
           <Route path="/specialist" element={<SubjectSpecialist />} />
+          <Route path="/admin/ai" element={<AdminAIControl />} />
         </Routes>
       </main>
     </div>

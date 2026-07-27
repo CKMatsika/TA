@@ -32,13 +32,26 @@ import studentResourcesRouter from "./routes/student-resources.js";
 import masteryRouter from "./routes/mastery.js";
 import competitionsRouter from "./routes/competitions.js";
 import notificationsRouter from "./routes/notifications.js";
-import aiTutorRouter from "./routes/ai-tutor.js";
-import aiServicesRouter from "./routes/ai-services.js";
+import { requireAuth } from "./middleware/auth-middleware.js";
+import aiLearningRouter from "./routes/ai/learning.js";
+import aiWritingRouter from "./routes/ai/writing.js";
+import aiSafetyRouter from "./routes/ai/safety.js";
+import aiAssistRouter from "./routes/ai/assist.js";
+import aiServicesModularRouter from "./routes/ai/services.js";
+import aiConfigRouter from "./routes/ai/config.js";
+import aiAdminRouter from "./routes/ai/admin/admin.js";
 
 const app = express();
 
 app.use(cors());
 app.use(express.json({ limit: "50mb" }));
+
+// Global auth — all /api/v1/* routes require a valid JWT except public endpoints
+const PUBLIC_API_PATHS = ["/auth", "/parent/register", "/parent/verify-email"];
+app.use("/api/v1", (req, res, next) => {
+  if (PUBLIC_API_PATHS.some(p => req.path.startsWith(p))) return next();
+  requireAuth(req, res, next);
+});
 
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/classes", classesRouter);
@@ -71,8 +84,14 @@ app.use("/api/v1/student-resources", studentResourcesRouter);
 app.use("/api/v1/mastery", masteryRouter);
 app.use("/api/v1/competitions", competitionsRouter);
 app.use("/api/v1/notifications", notificationsRouter);
-app.use("/api/v1/ai-tutor", aiTutorRouter);
-app.use("/api/v1/ai-services", aiServicesRouter);
+// Modular AI routes — replaces monolithic ai-tutor.ts and ai-services.ts
+app.use("/api/v1/ai/learning", aiLearningRouter);
+app.use("/api/v1/ai/writing", aiWritingRouter);
+app.use("/api/v1/ai/safety", aiSafetyRouter);
+app.use("/api/v1/ai/assist", aiAssistRouter);
+app.use("/api/v1/ai/services", aiServicesModularRouter);
+app.use("/api/v1/ai/config", aiConfigRouter);
+app.use("/api/v1/ai/admin", aiAdminRouter);
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });

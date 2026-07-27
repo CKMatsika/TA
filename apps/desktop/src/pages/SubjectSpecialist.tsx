@@ -9,7 +9,11 @@ export default function SubjectSpecialist() {
   const [selectedFramework, setSelectedFramework] = useState("");
   const [levels, setLevels] = useState<any[]>([]);
   const [subjects, setSubjects] = useState<any[]>([]);
-  const [activeTab, setActiveTab] = useState<"curriculum" | "competitions" | "leaderboard" | "achievements">("curriculum");
+  const [activeTab, setActiveTab] = useState<"curriculum" | "competitions" | "leaderboard" | "achievements" | "copilot">("curriculum");
+  const [copilotPrompt, setCopilotPrompt] = useState("");
+  const [copilotResult, setCopilotResult] = useState("");
+  const [copilotLoading, setCopilotLoading] = useState(false);
+  const [lessonForm, setLessonForm] = useState({ subject: "", topic: "", level: "", duration: 45 });
   const [leaderboard, setLeaderboard] = useState<any[]>([]);
   const [competitions, setCompetitions] = useState<any[]>([]);
   const [achievements, setAchievements] = useState<any[]>([]);
@@ -120,7 +124,7 @@ export default function SubjectSpecialist() {
       </div>
 
       <div style={{ display: "flex", gap: 4, marginBottom: 24, flexWrap: "wrap" }}>
-        {(["curriculum", "competitions", "leaderboard", "achievements"] as const).map(tab => (
+        {(["curriculum", "competitions", "leaderboard", "achievements", "copilot"] as const).map(tab => (
           <button key={tab} onClick={() => setActiveTab(tab)} style={tabBtn(tab)}>
             {tab.charAt(0).toUpperCase() + tab.slice(1)}
           </button>
@@ -269,6 +273,54 @@ export default function SubjectSpecialist() {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {activeTab === "copilot" && (
+        <div className="panel">
+          <h3>AI Copilot</h3>
+          <p className="panel-hint">Use AI to draft lesson plans and assist with curriculum tasks</p>
+          <div style={{ marginTop: 16 }}>
+            <h4>Draft Lesson Plan</h4>
+            <div style={{ display: "flex", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
+              <input placeholder="Subject" value={lessonForm.subject} onChange={e => setLessonForm({ ...lessonForm, subject: e.target.value })} style={inputStyle} />
+              <input placeholder="Topic" value={lessonForm.topic} onChange={e => setLessonForm({ ...lessonForm, topic: e.target.value })} style={inputStyle} />
+              <input placeholder="Level" value={lessonForm.level} onChange={e => setLessonForm({ ...lessonForm, level: e.target.value })} style={inputStyle} />
+              <input type="number" placeholder="Duration (min)" value={lessonForm.duration} onChange={e => setLessonForm({ ...lessonForm, duration: parseInt(e.target.value) || 45 })} style={{ ...inputStyle, width: 140 }} />
+            </div>
+            <button onClick={async () => {
+              setCopilotLoading(true); setCopilotResult("");
+              try {
+                const r = await fetch(`${API}/ai/assist/copilot/draft-lesson`, { method: "POST", headers: authHeaders(), body: JSON.stringify(lessonForm) });
+                if (r.ok) { const d = await r.json(); setCopilotResult(d.lessonPlan || d.content || JSON.stringify(d, null, 2)); }
+                else setCopilotResult("Error: " + (await r.json()).error);
+              } catch { setCopilotResult("Failed to reach AI service"); }
+              setCopilotLoading(false);
+            }} disabled={copilotLoading || !lessonForm.subject} style={{ padding: "10px 24px", border: "none", borderRadius: 8, background: "var(--ink-900)", color: "#fff", fontWeight: 600, cursor: "pointer" }}>
+              {copilotLoading ? "Drafting..." : "Draft Lesson Plan"}
+            </button>
+          </div>
+          <div style={{ marginTop: 16 }}>
+            <h4>Run Copilot Action</h4>
+            <textarea placeholder="Describe what you need (e.g., 'Generate 5 revision questions on photosynthesis')" value={copilotPrompt} onChange={e => setCopilotPrompt(e.target.value)} style={{ ...inputStyle, resize: "vertical", minHeight: 80 }} />
+            <button onClick={async () => {
+              setCopilotLoading(true); setCopilotResult("");
+              try {
+                const r = await fetch(`${API}/ai/assist/copilot/run`, { method: "POST", headers: authHeaders(), body: JSON.stringify({ prompt: copilotPrompt }) });
+                if (r.ok) { const d = await r.json(); setCopilotResult(d.response || d.result || JSON.stringify(d, null, 2)); }
+                else setCopilotResult("Error: " + (await r.json()).error);
+              } catch { setCopilotResult("Failed to reach AI service"); }
+              setCopilotLoading(false);
+            }} disabled={copilotLoading || !copilotPrompt} style={{ padding: "10px 24px", border: "none", borderRadius: 8, background: "var(--ink-900)", color: "#fff", fontWeight: 600, cursor: "pointer" }}>
+              {copilotLoading ? "Running..." : "Run Action"}
+            </button>
+          </div>
+          {copilotResult && (
+            <div style={{ marginTop: 16, background: "#fff", border: "1px solid var(--chalk-200)", borderRadius: 10, padding: 16, whiteSpace: "pre-wrap", fontSize: 13, maxHeight: 400, overflowY: "auto" }}>
+              <strong>Result:</strong>
+              <div style={{ marginTop: 8 }}>{copilotResult}</div>
+            </div>
+          )}
         </div>
       )}
 
