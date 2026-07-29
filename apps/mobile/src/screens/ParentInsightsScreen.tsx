@@ -2,49 +2,87 @@ import { View, Text, StyleSheet, ScrollView, Pressable, TextInput, Alert } from 
 import { useState } from "react";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../App";
-
-const API = "http://localhost:4000/api/v1/learning-intelligence";
+import { api } from "../api";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ParentInsights">;
+
+interface WeakTopic {
+  topic?: string;
+  reason?: string;
+}
+
+interface Recommendation {
+  id: string;
+  title?: string;
+  description?: string;
+  priority?: string;
+}
+
+interface Intervention {
+  name?: string;
+  type?: string;
+  status?: string;
+  description?: string;
+}
+
+interface ChildData {
+  subjectsStudied?: number;
+  lessonsCompleted?: number;
+  studyConsistency?: string | number;
+}
+
+type DataType = {
+  insights?: { child?: ChildData; interventions?: Intervention[] };
+  weakTopics: WeakTopic[];
+  recommendations: Recommendation[];
+} | null;
 
 export default function ParentInsightsScreen({ navigation }: Props) {
   const [studentId, setStudentId] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<DataType>(null);
+  const [error, setError] = useState("");
 
   const fetchData = () => {
     if (!studentId.trim()) return;
     setLoading(true);
+    setError("");
     Promise.all([
-      fetch(`${API}/insights?studentId=${studentId}`, { headers: { Authorization: `Bearer mock` } })
-        .then((r) => r.json()).catch(() => ({})),
-      fetch(`${API}/recommendations?studentId=${studentId}`, { headers: { Authorization: `Bearer mock` } })
-        .then((r) => r.json()).then((d) => d.items ?? []).catch(() => []),
-      fetch(`${API}/weak-topics?studentId=${studentId}`, { headers: { Authorization: `Bearer mock` } })
-        .then((r) => r.json()).then((d) => d.items ?? []).catch(() => []),
+      api(`/insights?studentId=${studentId}`).catch(() => null),
+      api(`/recommendations?studentId=${studentId}`)
+        .then((d: any) => d.items ?? d ?? []).catch(() => []),
+      api(`/weak-topics?studentId=${studentId}`)
+        .then((d: any) => d.items ?? d ?? []).catch(() => []),
     ])
       .then(([insights, recommendations, weakTopics]) => {
-        setData({ insights, recommendations, weakTopics });
+        setData({ insights: insights ?? {}, weakTopics, recommendations } as DataType);
         setLoaded(true);
       })
+      .catch(() => setError("Failed to load data"))
       .finally(() => setLoading(false));
   };
 
-  const handleGenerateReport = () => {
-    fetch(`${API}/parent-reports/${studentId}/generate`, {
-      method: "POST",
-      headers: { Authorization: `Bearer mock` },
-    })
-      .then((r) => r.json())
-      .then(() => Alert.alert("Report Generated", "The report has been generated successfully."))
-      .catch(() => Alert.alert("Error", "Failed to generate report"));
+  const handleGenerateReport = async () => {
+    try {
+      await api(`/parent-reports/${studentId}/generate`, {
+        method: "POST",
+        body: JSON.stringify({
+          reportType: "WEEKLY_SUMMARY",
+          periodStart: new Date(Date.now() - 7 * 86400000).toISOString(),
+          periodEnd: new Date().toISOString(),
+        }),
+      });
+      Alert.alert("Report Generated", "The report has been generated successfully.");
+    } catch {
+      Alert.alert("Error", "Failed to generate report");
+    }
   };
 
-  const child = data?.insights?.child ?? data?.insights;
-  const weakTopics = data?.weakTopics ?? [];
-  const recommendations = data?.recommendations ?? [];
-  const interventions = data?.insights?.interventions ?? [];
+  const child: ChildData | undefined = data?.insights?.child ?? data?.insights;
+  const weakTopics: WeakTopic[] = data?.weakTopics ?? [];
+  const recommendations: Recommendation[] = data?.recommendations ?? [];
+  const interventions: Intervention[] = data?.insights?.interventions ?? [];
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -63,6 +101,12 @@ export default function ParentInsightsScreen({ navigation }: Props) {
           <Text style={styles.searchBtnText}>{loading ? "Loading..." : "Load"}</Text>
         </Pressable>
       </View>
+
+      {error ? (
+        <View style={styles.card}>
+          <Text style={{ color: "#ef4444" }}>{error}</Text>
+        </View>
+      ) : null}
 
       {loaded && child && (
         <>
@@ -87,7 +131,7 @@ export default function ParentInsightsScreen({ navigation }: Props) {
           {weakTopics.length > 0 && (
             <>
               <Text style={styles.sectionTitle}>Topics Requiring Support</Text>
-              {weakTopics.map((t: any, i: number) => (
+              {weakTopics.map((t, i) => (
                 <View key={i} style={styles.card}>
                   <Text style={styles.cardTitle}>{t.topic ?? t}</Text>
                   {t.reason && <Text style={styles.cardMeta}>{t.reason}</Text>}
@@ -99,9 +143,9 @@ export default function ParentInsightsScreen({ navigation }: Props) {
           {recommendations.length > 0 && (
             <>
               <Text style={styles.sectionTitle}>Current Recommendations</Text>
-              {recommendations.map((r: any, i: number) => (
+              {recommendations.map((r, i) => (
                 <View key={r.id ?? i} style={styles.card}>
-                  <Text style={styles.cardTitle}>{r.title ?? r.topic ?? "Recommendation"}</Text>
+                  <Text style={styles.cardTitle}>{r.title ?? "Recommendation"}</Text>
                   {r.description && <Text style={styles.cardMeta}>{r.description}</Text>}
                 </View>
               ))}
@@ -111,7 +155,7 @@ export default function ParentInsightsScreen({ navigation }: Props) {
           {interventions.length > 0 && (
             <>
               <Text style={styles.sectionTitle}>Active Interventions</Text>
-              {interventions.map((inv: any, i: number) => (
+              {interventions.map((inv, i) => (
                 <View key={i} style={styles.card}>
                   <View style={styles.cardRow}>
                     <Text style={styles.cardTitle}>{inv.name ?? inv.type ?? "Intervention"}</Text>

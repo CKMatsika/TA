@@ -11,7 +11,7 @@ export async function getSpecialistInsights(specialistId: string) {
 
   if (!user) throw new Error("Specialist not found");
   const assignments = user.subjectSpecialistAssignments;
-  if (assignments.length === 0) throw new Error("No subject assignments found");
+  if (assignments.length === 0) return [];
 
   const subjectResults = await Promise.all(
     assignments.map(async (assignment) => {

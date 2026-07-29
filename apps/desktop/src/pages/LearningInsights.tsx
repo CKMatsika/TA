@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 
-const API = "http://localhost:4000/api/v1/learning-intelligence";
+const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
+const API = `${BASE}/api/v1/learning-intelligence`;
 const token = () => localStorage.getItem("token") ?? "";
 function headers() { return { Authorization: `Bearer ${token()}`, "Content-Type": "application/json" }; }
 

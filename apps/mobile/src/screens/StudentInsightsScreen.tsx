@@ -2,32 +2,89 @@ import { View, Text, StyleSheet, ScrollView, Pressable, Alert } from "react-nati
 import { useState, useEffect } from "react";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../App";
-
-const API = "http://localhost:4000/api/v1/learning-intelligence";
+import { api } from "../api";
 
 type Props = NativeStackScreenProps<RootStackParamList, "StudentInsights">;
 
+interface LearningInsight {
+  thisWeek?: { studyConsistency?: number; revisionDue?: number; subjectsStudied?: number };
+  strengths?: { topic: string }[];
+  priorityAreas?: { topic: string; reason?: string }[];
+  nextBestAction?: { title: string; description?: string };
+}
+
+interface Recommendation {
+  id: string;
+  title?: string;
+  description?: string;
+  priority?: string;
+  status?: string;
+}
+
+interface WeakTopic {
+  id: string;
+  topic?: string;
+  reason?: string;
+}
+
 export default function StudentInsightsScreen({ navigation }: Props) {
-  const [insights, setInsights] = useState<any>(null);
-  const [recommendations, setRecommendations] = useState<any[]>([]);
-  const [weakTopics, setWeakTopics] = useState<any[]>([]);
+  const [insights, setInsights] = useState<LearningInsight | null>(null);
+  const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
+  const [weakTopics, setWeakTopics] = useState<WeakTopic[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch(`${API}/insights`, { headers: { Authorization: `Bearer mock` } })
-      .then((r) => r.json()).then(setInsights).catch(() => {});
-    fetch(`${API}/recommendations`, { headers: { Authorization: `Bearer mock` } })
-      .then((r) => r.json()).then((d) => setRecommendations(d.items ?? [])).catch(() => {});
-    fetch(`${API}/weak-topics`, { headers: { Authorization: `Bearer mock` } })
-      .then((r) => r.json()).then((d) => setWeakTopics(d.items ?? [])).catch(() => {});
+    setLoading(true);
+    Promise.all([
+      api<LearningInsight>("/insights").catch(() => null),
+      api<{ items?: Recommendation[] }>("/recommendations")
+        .then((d) => d.items ?? []).catch(() => [] as Recommendation[]),
+      api<{ items?: WeakTopic[] }>("/weak-topics")
+        .then((d) => d.items ?? []).catch(() => [] as WeakTopic[]),
+    ]).then(([i, r, w]) => {
+      setInsights(i);
+      setRecommendations(r);
+      setWeakTopics(w);
+    }).catch(() => setError("Failed to load insights"))
+      .finally(() => setLoading(false));
   }, []);
 
-  const handleAccept = (id: string) => {
-    Alert.alert("Accepted", "Recommendation accepted");
-  };
+  async function handleAccept(id: string) {
+    try {
+      await api(`/recommendations/${id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "ACCEPTED" }),
+      });
+      setRecommendations(recommendations.map((r) =>
+        r.id === id ? { ...r, status: "ACCEPTED" } : r
+      ));
+      Alert.alert("Accepted", "Recommendation accepted");
+    } catch {
+      Alert.alert("Error", "Failed to accept recommendation");
+    }
+  }
 
-  const handleDismiss = (id: string) => {
-    Alert.alert("Dismissed", "Recommendation dismissed");
-  };
+  async function handleDismiss(id: string) {
+    try {
+      await api(`/recommendations/${id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "DISMISSED", dismissedReason: "not_relevant" }),
+      });
+      setRecommendations(recommendations.filter((r) => r.id !== id));
+      Alert.alert("Dismissed", "Recommendation dismissed");
+    } catch {
+      Alert.alert("Error", "Failed to dismiss recommendation");
+    }
+  }
+
+  if (loading) {
+    return (
+      <View style={[styles.screen, { justifyContent: "center", alignItems: "center" }]}>
+        <Text style={{ color: "#5B6B64" }}>Loading insights...</Text>
+      </View>
+    );
+  }
 
   const weekData = insights?.thisWeek ?? {};
   const strengths = insights?.strengths ?? [];
@@ -38,6 +95,12 @@ export default function StudentInsightsScreen({ navigation }: Props) {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={styles.title}>My Learning Insights</Text>
       <Text style={styles.subtitle}>Track your progress</Text>
+
+      {error ? (
+        <View style={styles.card}>
+          <Text style={{ color: "#ef4444" }}>{error}</Text>
+        </View>
+      ) : null}
 
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>This Week</Text>
@@ -60,7 +123,7 @@ export default function StudentInsightsScreen({ navigation }: Props) {
       {strengths.length > 0 && (
         <>
           <Text style={styles.sectionTitle}>Your Strengths</Text>
-          {strengths.map((s: any, i: number) => (
+          {strengths.map((s, i) => (
             <View key={i} style={styles.card}>
               <Text style={styles.cardTitle}>{s.topic ?? s}</Text>
             </View>
@@ -71,7 +134,7 @@ export default function StudentInsightsScreen({ navigation }: Props) {
       {priorityAreas.length > 0 && (
         <>
           <Text style={styles.sectionTitle}>Priority Areas</Text>
-          {priorityAreas.map((p: any, i: number) => (
+          {priorityAreas.map((p, i) => (
             <View key={i} style={styles.card}>
               <Text style={styles.cardTitle}>{p.topic ?? p}</Text>
               {p.reason && <Text style={styles.cardMeta}>{p.reason}</Text>}
@@ -93,18 +156,20 @@ export default function StudentInsightsScreen({ navigation }: Props) {
       {recommendations.length > 0 && (
         <>
           <Text style={styles.sectionTitle}>Recommendations</Text>
-          {recommendations.map((r: any) => (
+          {recommendations.map((r) => (
             <View key={r.id ?? Math.random()} style={styles.card}>
-              <Text style={styles.cardTitle}>{r.title ?? r.topic ?? "Recommendation"}</Text>
+              <Text style={styles.cardTitle}>{r.title ?? "Recommendation"}</Text>
               {r.description && <Text style={styles.cardMeta}>{r.description}</Text>}
-              <View style={styles.buttonRow}>
-                <Pressable style={styles.acceptBtn} onPress={() => handleAccept(r.id)}>
-                  <Text style={styles.acceptBtnText}>Accept</Text>
-                </Pressable>
-                <Pressable style={styles.dismissBtn} onPress={() => handleDismiss(r.id)}>
-                  <Text style={styles.dismissBtnText}>Dismiss</Text>
-                </Pressable>
-              </View>
+              {r.status !== "ACCEPTED" && r.status !== "DISMISSED" && (
+                <View style={styles.buttonRow}>
+                  <Pressable style={styles.acceptBtn} onPress={() => handleAccept(r.id)}>
+                    <Text style={styles.acceptBtnText}>Accept</Text>
+                  </Pressable>
+                  <Pressable style={styles.dismissBtn} onPress={() => handleDismiss(r.id)}>
+                    <Text style={styles.dismissBtnText}>Dismiss</Text>
+                  </Pressable>
+                </View>
+              )}
             </View>
           ))}
         </>

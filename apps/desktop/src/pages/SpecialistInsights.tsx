@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 
-const API = "http://localhost:4000/api/v1/learning-intelligence";
+const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
+const API = `${BASE}/api/v1/learning-intelligence`;
 const token = () => localStorage.getItem("token") ?? "";
 function headers() { return { Authorization: `Bearer ${token()}`, "Content-Type": "application/json" }; }
 
@@ -127,13 +128,15 @@ export default function SpecialistInsights() {
             </div>
           )}
 
-          <div className="panel" style={{ marginTop: 24, textAlign: "center" }}>
-            <p className="panel-hint">Create improvement proposals directly from specialist insights</p>
-            <button style={{ padding: "10px 24px", borderRadius: 6, border: "none", background: "var(--ink-900)", color: "var(--chalk-100)", fontWeight: 600, fontSize: 13, cursor: "pointer" }}>
-              Create Improvement Proposal
-            </button>
-            <p style={{ fontSize: 11, color: "#9ca3af", marginTop: 6 }}>Links to Content Studio (coming soon)</p>
-          </div>
+          {insights.subjects?.length > 0 && (
+            <div className="panel" style={{ marginTop: 24, textAlign: "center" }}>
+              <p className="panel-hint">Create improvement proposals directly from specialist insights</p>
+              <button onClick={() => window.open("/content-studio", "_self")}
+                style={{ padding: "10px 24px", borderRadius: 6, border: "none", background: "var(--ink-900)", color: "var(--chalk-100)", fontWeight: 600, fontSize: 13, cursor: "pointer" }}>
+                Open Content Studio
+              </button>
+            </div>
+          )}
         </>
       )}
 

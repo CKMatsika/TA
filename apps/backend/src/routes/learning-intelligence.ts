@@ -13,11 +13,25 @@ import * as specialistInsights from "../services/learning-intelligence/specialis
 import * as adminOutcomes from "../services/learning-intelligence/admin-outcomes.js";
 import * as notif from "../services/learning-intelligence/notifications.js";
 import * as jobs from "../services/learning-intelligence/jobs.js";
+import prisma from "../services/database.js";
 
 const router = Router();
 router.use(requireAuth);
 
 function uid(req: AuthenticatedRequest): string { return req.user!.sub; }
+
+async function resolveStudentId(req: AuthenticatedRequest): Promise<string> {
+  const studentId = req.query.studentId as string | undefined;
+  if (!studentId) return uid(req);
+  if (studentId === uid(req)) return studentId;
+  const student = await prisma.studentProfile.findUnique({ where: { id: studentId }, select: { householdId: true } });
+  if (!student) throw new Error("Student not found");
+  const member = await prisma.parentGuardianProfile.findFirst({
+    where: { householdId: student.householdId, userId: uid(req) },
+  });
+  if (!member) throw new Error("Not authorized to view this student's data");
+  return studentId;
+}
 
 // ── Learning Events ───────────────────────────────────────────────────
 
@@ -117,7 +131,7 @@ router.post("/mastery/calculate/:objectiveId", async (req: AuthenticatedRequest,
 router.get("/recommendations", async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { status, priority } = req.query as any;
-    res.json(await recommendations.getRecommendations(uid(req), status, priority));
+    res.json(await recommendations.getRecommendations(await resolveStudentId(req), status, priority));
   } catch (e: any) {
     res.status(500).json({ error: e.message });
   }
@@ -144,7 +158,7 @@ router.patch("/recommendations/:id/status", async (req: AuthenticatedRequest, re
 
 router.get("/weak-topics", async (req: AuthenticatedRequest, res: Response) => {
   try {
-    res.json(await weakTopics.getWeakTopics(uid(req)));
+    res.json(await weakTopics.getWeakTopics(await resolveStudentId(req)));
   } catch (e: any) {
     res.status(500).json({ error: e.message });
   }
@@ -258,7 +272,7 @@ router.patch("/interventions/:id/adjust-time", async (req: AuthenticatedRequest,
 
 router.get("/insights", async (req: AuthenticatedRequest, res: Response) => {
   try {
-    res.json(await insights.getLatestInsight(uid(req)));
+    res.json(await insights.getLatestInsight(await resolveStudentId(req)));
   } catch (e: any) {
     res.status(500).json({ error: e.message });
   }
@@ -267,7 +281,7 @@ router.get("/insights", async (req: AuthenticatedRequest, res: Response) => {
 router.get("/insights/history", async (req: AuthenticatedRequest, res: Response) => {
   try {
     const limit = req.query.limit ? Number(req.query.limit) : 10;
-    res.json(await insights.getInsightHistory(uid(req), limit));
+    res.json(await insights.getInsightHistory(await resolveStudentId(req), limit));
   } catch (e: any) {
     res.status(500).json({ error: e.message });
   }
