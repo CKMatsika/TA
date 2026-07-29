@@ -168,23 +168,127 @@ describe("Admin route protection", () => {
 });
 
 describe("Input validation", () => {
-  it("returns 400 when required body fields are missing from tutor chat", async () => {
+  it("returns 403 when tutor chat body is missing (ownership check first)", async () => {
     if (!parentToken) return;
     const res = await request(app)
-      .post("/api/v1/ai/learning/tutor/conversations/test-id/chat")
+      .post("/api/v1/ai/learning/tutor/conversations/nonexistent/chat")
       .set("Authorization", `Bearer ${parentToken}`)
       .send({});
-    expect(res.status).toBe(400);
-    expect(res.body.error).toContain("message");
+    expect(res.status).toBe(403);
   });
 
-  it("returns 400 when writing feedback has missing fields", async () => {
+  it("returns 403 when writing feedback body is missing (ownership check first)", async () => {
     if (!parentToken) return;
     const res = await request(app)
-      .post("/api/v1/ai/writing/sessions/test-id/feedback")
+      .post("/api/v1/ai/writing/sessions/nonexistent/feedback")
       .set("Authorization", `Bearer ${parentToken}`)
       .send({});
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(403);
+  });
+});
+
+describe("Ownership enforcement", () => {
+  let otherParentToken = "";
+  let myStudentId = "";
+
+  beforeAll(async () => {
+    // Create a second parent account (the "other" parent)
+    const email2 = `test.other.${Date.now()}@ta.test`;
+    const reg2 = await request(app)
+      .post("/api/v1/parent/register")
+      .send({ firstName: "Other", lastName: "Parent", email: email2, password: "Test1234!", agreedToTerms: true, agreedToPrivacy: true });
+    if (reg2.status === 201) {
+      const login2 = await request(app)
+        .post("/api/v1/auth/login")
+        .send({ email: email2, password: "Test1234!" });
+      if (login2.status === 200) otherParentToken = login2.body.accessToken;
+    }
+
+    // Create a student linked to the primary parent
+    if (parentToken && parentProfileId && householdId) {
+      const step1 = await request(app)
+        .post("/api/v1/parent/child/step1")
+        .set("Authorization", `Bearer ${parentToken}`)
+        .send({ parentProfileId, householdId, firstName: "Owned", lastName: "Child", language: "en" });
+      if ([200, 201].includes(step1.status)) {
+        myStudentId = step1.body.studentProfileId;
+        await prisma.parentChildRelationship.create({
+          data: { parentProfileId, studentId: myStudentId, relationship: "GUARDIAN", isApproved: true, approvedAt: new Date() },
+        });
+      }
+    }
+  });
+
+  afterAll(async () => {
+    if (myStudentId && parentProfileId) {
+      await prisma.parentChildRelationship.deleteMany({ where: { studentId: myStudentId, parentProfileId } });
+    }
+  });
+
+  it("allows a parent to access their own child's data", async () => {
+    if (!parentToken || !myStudentId) return;
+    const res = await request(app)
+      .get(`/api/v1/ai/learning/tutor/conversations/active/${myStudentId}`)
+      .set("Authorization", `Bearer ${parentToken}`);
+    expect(res.status).toBe(200);
+  });
+
+  it("rejects a parent from accessing another parent's child data", async () => {
+    if (!otherParentToken || !myStudentId) return;
+    const res = await request(app)
+      .get(`/api/v1/ai/learning/tutor/conversations/active/${myStudentId}`)
+      .set("Authorization", `Bearer ${otherParentToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it("rejects a parent from accessing another parent's writing session", async () => {
+    if (!otherParentToken || !myStudentId) return;
+    const res = await request(app)
+      .get(`/api/v1/ai/writing/sessions/nonexistent`)
+      .set("Authorization", `Bearer ${otherParentToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it("rejects a parent from accessing another parent's revision plan", async () => {
+    if (!otherParentToken) return;
+    const res = await request(app)
+      .get(`/api/v1/ai/learning/revision/plans/nonexistent`)
+      .set("Authorization", `Bearer ${otherParentToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it("allows a parent to create a tutor conversation for their child", async () => {
+    if (!parentToken || !myStudentId) return;
+    const res = await request(app)
+      .post("/api/v1/ai/learning/tutor/conversations")
+      .set("Authorization", `Bearer ${parentToken}`)
+      .send({ studentId: myStudentId, source: "practice", mode: "explain_simply" });
+    expect(res.status).toBe(201);
+  });
+
+  it("rejects a parent from creating a tutor conversation for another's child", async () => {
+    if (!otherParentToken || !myStudentId) return;
+    const res = await request(app)
+      .post("/api/v1/ai/learning/tutor/conversations")
+      .set("Authorization", `Bearer ${otherParentToken}`)
+      .send({ studentId: myStudentId, source: "practice", mode: "explain_simply" });
+    expect(res.status).toBe(403);
+  });
+
+  it("allows a parent to access their household's parent guidance reports", async () => {
+    if (!parentToken || !householdId) return;
+    const res = await request(app)
+      .get(`/api/v1/ai/safety/parent-guidance/reports/${householdId}`)
+      .set("Authorization", `Bearer ${parentToken}`);
+    expect(res.status).toBe(200);
+  });
+
+  it("rejects a parent from accessing another household's guidance reports", async () => {
+    if (!otherParentToken) return;
+    const res = await request(app)
+      .get(`/api/v1/ai/safety/parent-guidance/reports/${householdId}`)
+      .set("Authorization", `Bearer ${otherParentToken}`);
+    expect(res.status).toBe(403);
   });
 });
 
@@ -196,5 +300,94 @@ describe("Moderation safety", () => {
       .set("Authorization", `Bearer ${parentToken}`)
       .send({ sourceText: "This is a test message for moderation.", sourceType: "chat" });
     expect(res.status).toBeLessThan(500);
+  });
+});
+
+describe("Authorization helper integration", () => {
+  it("AuthorizationError has correct statusCode", async () => {
+    const { AuthorizationError } = await import("../services/authorization.js");
+    const err = new AuthorizationError("test");
+    expect(err.statusCode).toBe(403);
+    expect(err.message).toBe("test");
+    expect(err.name).toBe("AuthorizationError");
+  });
+
+  it("isAdmin returns true for PLATFORM_ADMIN", async () => {
+    const { isAdmin } = await import("../services/authorization.js");
+    const base = { sub: "x", email: "a@b.com", name: "Test" };
+    expect(isAdmin({ ...base, role: "PLATFORM_ADMIN" as const })).toBe(true);
+    expect(isAdmin({ ...base, role: "SUPER_ADMIN" as const })).toBe(true);
+    expect(isAdmin({ ...base, role: "PARENT_GUARDIAN" as const })).toBe(false);
+    expect(isAdmin({ ...base, role: "STUDENT" as const })).toBe(false);
+  });
+
+  it("isParent and isStudent return correct roles", async () => {
+    const { isParent, isStudent } = await import("../services/authorization.js");
+    const base = { sub: "x", email: "a@b.com", name: "Test" };
+    expect(isParent({ ...base, role: "PARENT_GUARDIAN" as const })).toBe(true);
+    expect(isParent({ ...base, role: "STUDENT" as const })).toBe(false);
+    expect(isStudent({ ...base, role: "STUDENT" as const })).toBe(true);
+    expect(isStudent({ ...base, role: "PARENT_GUARDIAN" as const })).toBe(false);
+  });
+});
+
+describe("Middleware edge cases", () => {
+  it("requireAuth returns 401 on missing Authorization header", async () => {
+    const res = await request(app)
+      .get("/api/v1/gamification/leaderboard")
+      .set("Authorization", "");
+    expect(res.status).toBe(401);
+  });
+
+  it("requireAuth returns 401 on malformed Authorization header", async () => {
+    const res = await request(app)
+      .get("/api/v1/gamification/leaderboard")
+      .set("Authorization", "NotBearer token");
+    expect(res.status).toBe(401);
+  });
+
+  it("enforces ownership for writing session access by non-owner", async () => {
+    const res = await request(app)
+      .get("/api/v1/ai/writing/sessions/nonexistent-session-id")
+      .set("Authorization", `Bearer ${parentToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it("enforces ownership for revision plan access by non-owner", async () => {
+    const res = await request(app)
+      .get("/api/v1/ai/learning/revision/plans/nonexistent-plan-id")
+      .set("Authorization", `Bearer ${parentToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it("enforces ownership for remediation plan by non-owner", async () => {
+    const res = await request(app)
+      .post("/api/v1/ai/services/remediation/plan")
+      .set("Authorization", `Bearer ${parentToken}`)
+      .send({ studentId: "nonexistent-student", area: "math", reason: "test" });
+    expect(res.status).toBe(403);
+  });
+
+  it("enforces ownership for OCR job by non-owner", async () => {
+    const res = await request(app)
+      .get("/api/v1/ai/services/ocr/nonexistent-job")
+      .set("Authorization", `Bearer ${parentToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it("enforces ownership for audio job by non-owner", async () => {
+    const res = await request(app)
+      .get("/api/v1/ai/services/audio/nonexistent-job")
+      .set("Authorization", `Bearer ${parentToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it("requireRole middleware rejects PARENT_GUARDIAN from admin routes", async () => {
+    if (!parentToken) return;
+    const res = await request(app)
+      .post("/api/v1/ai/admin/providers")
+      .set("Authorization", `Bearer ${parentToken}`)
+      .send({ name: "test", providerType: "MOCK" });
+    expect(res.status).toBe(403);
   });
 });

@@ -35,6 +35,8 @@ model Teacher {
   parentGuardianProfile        ParentGuardianProfile?
   studentProfile               StudentProfile?
   subjectSpecialistAssignments SubjectSpecialistAssignment[]
+
+  @@index([role])
 }
 
 enum UserRole {
@@ -44,6 +46,7 @@ enum UserRole {
   SUBJECT_SPECIALIST
   TEACHER
   REVIEWER
+  PUBLISHER
   PARENT_GUARDIAN
   STUDENT
   SUPPORT_ADMIN
@@ -217,6 +220,11 @@ model Source {
   id              String                    @id @default(uuid())
   title           String
   description     String?
+  author          String?
+  publisher       String?
+  year            Int?
+  license         String?
+  isbn            String?
   subjectId       String?
   subject         Subject?                  @relation(fields: [subjectId], references: [id])
   gradeLevelId    String?
@@ -438,6 +446,11 @@ enum DifficultyLevel {
 
 enum LessonStatus {
   DRAFT
+  SUBMITTED
+  IN_REVIEW
+  RETURNED
+  CHANGES_REQUESTED
+  APPROVED
   PUBLISHED
   ARCHIVED
 }
@@ -466,7 +479,9 @@ enum ResourceStatus {
   DRAFT
   GENERATING
   GENERATED
+  SUBMITTED
   IN_REVIEW
+  RETURNED
   CHANGES_REQUESTED
   APPROVED
   SCHEDULED
@@ -809,6 +824,8 @@ model FlashcardReview {
   updatedAt        DateTime        @updatedAt
 
   @@unique([studentId, cardId])
+  @@index([studentId])
+  @@index([cardId])
 }
 
 // ── Quizzes & Question Bank ──────────────────────────────────────────────
@@ -903,6 +920,9 @@ model QuizAttempt {
   completionState  String          @default("in_progress")
   hintsUsed        Boolean         @default(false)
   createdAt        DateTime        @default(now())
+
+  @@index([studentId])
+  @@index([studentProfileId])
 }
 
 // ── Mind Maps ────────────────────────────────────────────────────────────
@@ -1149,6 +1169,9 @@ model ResourceView {
   completed        Boolean         @default(false)
   openedAt         DateTime        @default(now())
   lastViewedAt     DateTime        @default(now())
+
+  @@index([studentId])
+  @@index([resourceId])
 }
 
 model StudySession {
@@ -1162,6 +1185,9 @@ model StudySession {
   startTime        DateTime        @default(now())
   endTime          DateTime?
   metadata         String?         @default("{}")
+
+  @@index([studentId])
+  @@index([studentProfileId])
 }
 
 // ══════════════════════════════════════════════════════════════════════════
@@ -1180,6 +1206,7 @@ model Household {
   parents               ParentGuardianProfile[]
   children              StudentProfile[]
   parentGuidanceReports ParentGuidanceReport[]
+  subscriptions         Subscription[]
 }
 
 model ParentGuardianProfile {
@@ -1201,6 +1228,9 @@ model ParentGuardianProfile {
   updatedAt           DateTime                  @updatedAt
   children            ParentChildRelationship[]
   consents            ConsentRecord[]
+
+  @@index([userId])
+  @@index([householdId])
 }
 
 enum ParentRelationshipType {
@@ -1234,6 +1264,8 @@ model ParentChildRelationship {
   createdAt       DateTime               @default(now())
 
   @@unique([parentProfileId, studentId])
+  @@index([parentProfileId])
+  @@index([studentId])
 }
 
 model StudentProfile {
@@ -1291,6 +1323,9 @@ model StudentProfile {
   parentGuidanceReports     ParentGuidanceReport[]
   explanationStyleEvents    ExplanationStyleEvent[]
   tutorModeEvents           TutorModeEvent[]
+
+  @@index([userId])
+  @@index([householdId])
 }
 
 model ChildAcademicProfile {
@@ -1440,6 +1475,7 @@ model CurriculumAuthority {
   curricula             CurriculumFramework[]
   programmes            CurriculumProgramme[]
   childAcademicProfiles ChildAcademicProfile[]
+  lessons               CurriculumLesson[]
 }
 
 model CurriculumFramework {
@@ -1545,6 +1581,7 @@ model SubjectOffering {
   syllabuses                   Syllabus[]
   enrolments                   StudentSubjectEnrolment[]
   subjectSpecialistAssignments SubjectSpecialistAssignment[]
+  lessons                      CurriculumLesson[]
 
   @@unique([curriculumId, levelId, code])
 }
@@ -1563,6 +1600,7 @@ model StudentSubjectEnrolment {
   createdAt  DateTime        @default(now())
 
   @@unique([studentId, subjectId])
+  @@index([studentId])
 }
 
 // ── Lesson Progression and Mastery ─────────────────────────────────────
@@ -1584,6 +1622,7 @@ model LessonProgression {
   updatedAt          DateTime       @updatedAt
 
   @@unique([studentId, lessonId])
+  @@index([studentId])
 }
 
 enum LessonState {
@@ -1641,6 +1680,9 @@ model RemediationPlan {
   completedAt           DateTime?
   createdAt             DateTime       @default(now())
   updatedAt             DateTime       @updatedAt
+
+  @@index([studentId])
+  @@index([status])
 }
 
 // ── Adaptive Learner Profile ──────────────────────────────────────────
@@ -1650,8 +1692,11 @@ model LearnerProfile {
   studentId            String           @unique
   student              StudentProfile   @relation(fields: [studentId], references: [id], onDelete: Cascade)
   learningStyle        String?
+  explanationStyle     String?          @default("simple")
+  learningPace         String?          @default("adaptive")
   difficultyPreference String?
   dailyGoalMinutes     Int?
+  weeklyGoalLessons    Int?             @default(5)
   totalStudyTime       Int              @default(0)
   lessonsCompleted     Int              @default(0)
   lessonsMastered      Int              @default(0)
@@ -1659,6 +1704,7 @@ model LearnerProfile {
   longestStreak        Int              @default(0)
   consistencyScore     Float            @default(0)
   lastActivityAt       DateTime?
+  preferredStudyTime   String?          @default("morning")
   createdAt            DateTime         @default(now())
   updatedAt            DateTime         @updatedAt
   subjectMastery       SubjectMastery[]
@@ -1680,6 +1726,7 @@ model SubjectMastery {
   learnerProfileId    String?
 
   @@unique([studentId, subjectId])
+  @@index([studentId])
 }
 
 model TopicMastery {
@@ -1696,6 +1743,7 @@ model TopicMastery {
   learnerProfileId String?
 
   @@unique([studentId, topicId])
+  @@index([studentId])
 }
 
 model ObjectiveMastery {
@@ -1711,6 +1759,7 @@ model ObjectiveMastery {
   updatedAt      DateTime       @updatedAt
 
   @@unique([studentId, objectiveId])
+  @@index([studentId])
 }
 
 model CompetencyMastery {
@@ -1791,6 +1840,8 @@ model StudentNotebook {
   uploads     StudentPrivateUpload[]
   resources   StudentGeneratedResource[]
   chats       StudentChat[]
+
+  @@index([studentId])
 }
 
 model StudentPrivateUpload {
@@ -1809,6 +1860,8 @@ model StudentPrivateUpload {
   detectedTopic    String?
   subjectConfirmed Boolean         @default(false)
   createdAt        DateTime        @default(now())
+
+  @@index([studentId])
 }
 
 model StudentGeneratedResource {
@@ -1834,6 +1887,8 @@ model StudentChat {
   messages   StudentChatMessage[]
   createdAt  DateTime             @default(now())
   updatedAt  DateTime             @updatedAt
+
+  @@index([studentId])
 }
 
 model StudentChatMessage {
@@ -1861,6 +1916,9 @@ model HomeworkSession {
   status    String            @default("active")
   createdAt DateTime          @default(now())
   updatedAt DateTime          @updatedAt
+
+  @@index([studentId])
+  @@index([status])
 }
 
 enum HomeworkMode {
@@ -1881,6 +1939,8 @@ model HomeworkMessage {
   isHint        Boolean         @default(false)
   isFinalAnswer Boolean         @default(false)
   createdAt     DateTime        @default(now())
+
+  @@index([sessionId])
 }
 
 // ── Gamification ──────────────────────────────────────────────────────
@@ -1894,6 +1954,8 @@ model PointTransaction {
   sourceId    String?
   description String?
   createdAt   DateTime       @default(now())
+
+  @@index([studentId])
 }
 
 enum PointSource {
@@ -1949,6 +2011,7 @@ model StudentAchievement {
   earnedAt      DateTime       @default(now())
 
   @@unique([studentId, achievementId])
+  @@index([studentId])
 }
 
 model Streak {
@@ -1964,6 +2027,7 @@ model Streak {
   updatedAt  DateTime       @updatedAt
 
   @@unique([studentId, streakType])
+  @@index([studentId])
 }
 
 // ── Competitions and Awards ───────────────────────────────────────────
@@ -2124,6 +2188,8 @@ model Notification {
   sentAt    DateTime?
   channel   String          @default("in_app")
   createdAt DateTime        @default(now())
+
+  @@index([studentId])
 }
 
 // ── Subject Specialist Assignments ────────────────────────────────────
@@ -2234,6 +2300,10 @@ model AIRequestLog {
   safetyFlagged    Boolean  @default(false)
   moderationAction String?
   createdAt        DateTime @default(now())
+
+  @@index([studentId])
+  @@index([feature])
+  @@index([createdAt])
 }
 
 model AIUsageRecord {
@@ -2251,6 +2321,9 @@ model AIUsageRecord {
   estimatedCost     Float    @default(0)
 
   @@unique([date, userId, feature, provider, model])
+  @@index([userId])
+  @@index([studentId])
+  @@index([date])
 }
 
 model AIUsageLimit {
@@ -2290,6 +2363,9 @@ model TutorConversation {
   messages         TutorMessage[]
   memory           TutorMemory?
   summary          TutorSessionSummary?
+
+  @@index([studentId])
+  @@index([updatedAt])
 }
 
 model TutorMessage {
@@ -2307,6 +2383,9 @@ model TutorMessage {
   tokenInput     Int               @default(0)
   tokenOutput    Int               @default(0)
   createdAt      DateTime          @default(now())
+
+  @@index([conversationId])
+  @@index([createdAt])
 }
 
 model TutorContext {
@@ -2321,6 +2400,8 @@ model TutorContext {
   activeMemoryIds   String?           @default("[]") // JSON: memory IDs referenced
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
+
+  @@index([conversationId])
 }
 
 model TutorMemory {
@@ -2334,6 +2415,8 @@ model TutorMemory {
   weakAreas      String?           @default("[]") // JSON
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
+
+  @@index([conversationId])
 }
 
 model TutorSessionSummary {
@@ -2347,6 +2430,8 @@ model TutorSessionSummary {
   misconceptions      String?           @default("[]") // JSON
   recommendedFollowup String?           @default("[]") // JSON
   createdAt           DateTime          @default(now())
+
+  @@index([conversationId])
 }
 
 // ── Practice Questions ────────────────────────────────────────────────
@@ -2373,6 +2458,8 @@ model PracticeQuestion {
   attempts            PracticeAttempt[]
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
+
+  @@index([studentId])
 }
 
 model PracticeAttempt {
@@ -2387,6 +2474,9 @@ model PracticeAttempt {
   confidence     String? // "low", "medium", "high"
   feedback       String?
   createdAt      DateTime         @default(now())
+
+  @@index([studentId])
+  @@index([questionId])
 }
 
 // ── Adaptive Difficulty ───────────────────────────────────────────────
@@ -2405,6 +2495,8 @@ model AdaptiveDifficultyState {
   lastUpdated      DateTime       @default(now())
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
+
+  @@index([studentId])
 }
 
 // ── Revision Planner ──────────────────────────────────────────────────
@@ -2422,6 +2514,9 @@ model RevisionPlan {
   items            RevisionPlanItem[]
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
+
+  @@index([studentId])
+  @@index([isActive])
 }
 
 model RevisionPlanItem {
@@ -2440,6 +2535,9 @@ model RevisionPlanItem {
   isCompleted     Boolean      @default(false)
   completedAt     DateTime?
   createdAt       DateTime     @default(now())
+
+  @@index([planId])
+  @@index([date])
 }
 
 // ── Exam Readiness ────────────────────────────────────────────────────
@@ -2460,6 +2558,9 @@ model ExamReadinessSnapshot {
   uncompletedSyllabusCount Int            @default(0)
   supportingReasons        String?        @default("[]") // JSON
   createdAt                DateTime       @default(now())
+
+  @@index([studentId])
+  @@index([subjectId])
 }
 
 // ── Writing Support ───────────────────────────────────────────────────
@@ -2474,6 +2575,9 @@ model WritingSession {
   drafts    WritingDraft[]
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
+
+  @@index([studentId])
+  @@index([updatedAt])
 }
 
 model WritingDraft {
@@ -2485,6 +2589,9 @@ model WritingDraft {
   aiFeedback          String?        @default("{}") // JSON
   changesFromPrevious String?        @default("{}") // JSON: what the student changed
   createdAt           DateTime       @default(now())
+
+  @@index([sessionId])
+  @@index([version])
 }
 
 // ── Content Quality & Copilot ─────────────────────────────────────────
@@ -2500,6 +2607,8 @@ model ContentQualityCheck {
   issues          ContentQualityIssue[]
   checkedAt       DateTime?
   createdAt       DateTime              @default(now())
+
+  @@index([status])
 }
 
 model ContentQualityIssue {
@@ -2513,6 +2622,8 @@ model ContentQualityIssue {
   suggestion  String?
   isResolved  Boolean             @default(false)
   createdAt   DateTime            @default(now())
+
+  @@index([checkId])
 }
 
 // ── Safety & Moderation ───────────────────────────────────────────────
@@ -2534,6 +2645,9 @@ model ModerationCase {
   reviewedAt DateTime?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
+
+  @@index([status])
+  @@index([severity])
 }
 
 model SafetyEvent {
@@ -2547,6 +2661,9 @@ model SafetyEvent {
   details   String?  @default("{}") // JSON
   ipAddress String?
   createdAt DateTime @default(now())
+
+  @@index([studentId])
+  @@index([severity])
 }
 
 // ── Prompt Management ─────────────────────────────────────────────────
@@ -2597,6 +2714,9 @@ model AudioGenerationJob {
   errorMessage  String?
   createdAt     DateTime  @default(now())
   completedAt   DateTime?
+
+  @@index([studentId])
+  @@index([status])
 }
 
 model OCRProcessingJob {
@@ -2623,6 +2743,9 @@ model OCRProcessingJob {
   createdAt          DateTime       @default(now())
   completedAt        DateTime?
   studentConfirmedAt DateTime?
+
+  @@index([studentId])
+  @@index([status])
 }
 
 // ── Parent AI Guidance ───────────────────────────────────────────────
@@ -2649,6 +2772,9 @@ model ParentGuidanceReport {
   parentRead              Boolean         @default(false)
   parentFeedback          String? // helpful/not_helpful
   createdAt               DateTime        @default(now())
+
+  @@index([householdId])
+  @@index([studentId])
 }
 
 // ── Admin AI Control ──────────────────────────────────────────────────
@@ -2689,4 +2815,799 @@ model TutorModeEvent {
   sourceId       String?
   rating         Int? // Student feedback 1-5 (optional)
   createdAt      DateTime       @default(now())
+}
+
+// ── Subscriptions & Payments ──────────────────────────────────────────
+
+enum SubscriptionPlanTier {
+  FREE
+  PREMIUM
+  FAMILY
+  ENTERPRISE
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  INACTIVE
+  PAST_DUE
+  CANCELED
+  EXPIRED
+  TRIALING
+}
+
+enum PaymentProvider {
+  STRIPE
+  PAYPAL
+  MANUAL
+}
+
+model SubscriptionPlan {
+  id            String               @id @default(uuid())
+  tier          SubscriptionPlanTier @default(FREE)
+  name          String
+  description   String?
+  priceCents    Int                  @default(0)
+  currency      String               @default("USD")
+  interval      String               @default("month") // month, year
+  trialDays     Int                  @default(0)
+  isActive      Boolean              @default(true)
+  sortOrder     Int                  @default(0)
+  features      String               @default("[]") // JSON array of feature keys
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  subscriptions Subscription[]
+  usageLimits   UsageLimit[]
+
+  @@index([tier])
+  @@index([isActive])
+}
+
+model Subscription {
+  id                     String               @id @default(uuid())
+  householdId            String
+  household              Household            @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  planId                 String
+  plan                   SubscriptionPlan     @relation(fields: [planId], references: [id])
+  status                 SubscriptionStatus   @default(TRIALING)
+  currentPeriodStart     DateTime             @default(now())
+  currentPeriodEnd       DateTime
+  trialEndsAt            DateTime?
+  canceledAt             DateTime?
+  cancelAtPeriodEnd      Boolean              @default(false)
+  provider               PaymentProvider?     @default(STRIPE)
+  providerSubscriptionId String?
+  providerCustomerId     String?
+  metadata               String?              @default("{}")
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+  invoices               Invoice[]
+  paymentMethods         PaymentMethod[]
+  payments               PaymentTransaction[]
+
+  @@index([householdId])
+  @@index([planId])
+  @@index([status])
+  @@index([provider, providerSubscriptionId])
+}
+
+model PaymentMethod {
+  id               String          @id @default(uuid())
+  subscriptionId   String
+  subscription     Subscription    @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  provider         PaymentProvider @default(STRIPE)
+  providerMethodId String
+  type             String          @default("card") // card, paypal, etc.
+  lastFour         String?
+  expiryMonth      Int?
+  expiryYear       Int?
+  cardBrand        String?
+  isDefault        Boolean         @default(false)
+  createdAt        DateTime        @default(now())
+
+  @@index([subscriptionId])
+  @@index([provider, providerMethodId])
+}
+
+model PaymentTransaction {
+  id                String          @id @default(uuid())
+  subscriptionId    String
+  subscription      Subscription    @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  provider          PaymentProvider @default(STRIPE)
+  providerPaymentId String?
+  amountCents       Int
+  currency          String          @default("USD")
+  status            String          @default("pending") // pending, succeeded, failed, refunded
+  description       String?
+  metadata          String?         @default("{}")
+  invoiceId         String?
+  invoice           Invoice?        @relation(fields: [invoiceId], references: [id])
+  createdAt         DateTime        @default(now())
+
+  @@index([subscriptionId])
+  @@index([status])
+  @@index([provider, providerPaymentId])
+}
+
+model Invoice {
+  id             String               @id @default(uuid())
+  subscriptionId String
+  subscription   Subscription         @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  invoiceNumber  String               @unique
+  amountCents    Int
+  currency       String               @default("USD")
+  status         String               @default("pending") // pending, paid, overdue, canceled
+  paidAt         DateTime?
+  dueAt          DateTime?
+  periodStart    DateTime?
+  periodEnd      DateTime?
+  pdfUrl         String?
+  metadata       String?              @default("{}")
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  payments       PaymentTransaction[]
+
+  @@index([subscriptionId])
+  @@index([status])
+}
+
+model UsageLimit {
+  id        String           @id @default(uuid())
+  planId    String
+  plan      SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  feature   String // e.g. "ai_queries", "storage_mb", "students"
+  hardLimit Int              @default(0) // maximum allowed (0 = unlimited)
+  softLimit Int? // warning threshold
+  interval  String           @default("month") // month, year, total
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@unique([planId, feature])
+  @@index([planId])
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// PHASE 9 — AI Content Studio & National Curriculum Authoring
+// ══════════════════════════════════════════════════════════════════════════
+
+// ── Content Studio Templates ─────────────────────────────────────────────
+
+model ContentTemplate {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  category    String   @default("lesson") // lesson, quiz, flashcard, mindmap, assessment
+  sections    String   @default("[]") // JSON array of section definitions
+  subjectId   String?
+  levelId     String?
+  isOfficial  Boolean  @default(false)
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ── Lesson Builder — Curriculum-Authoritative Lessons ───────────────────
+
+model CurriculumLesson {
+  id                    String                    @id @default(uuid())
+  curriculumCode        String // e.g. "ZIMSEC-O-LEVEL-MATH-UNIT1-TOPIC2-LESSON3"
+  authorityId           String
+  authority             CurriculumAuthority       @relation(fields: [authorityId], references: [id])
+  subjectId             String
+  subject               SubjectOffering           @relation(fields: [subjectId], references: [id])
+  unitName              String
+  unitCode              String
+  topicName             String
+  topicCode             String
+  lessonNumber          Int
+  title                 String
+  objectives            String                    @default("[]") // JSON array
+  keyVocabulary         String?                   @default("[]")
+  prerequisites         String?                   @default("[]")
+  estimatedDuration     Int                       @default(45) // minutes
+  difficulty            String                    @default("medium") // beginner, intermediate, advanced
+  learningOutcomes      String?                   @default("[]")
+  assessmentStrategy    String?
+  status                ResourceStatus            @default(DRAFT)
+  version               Int                       @default(1)
+  locale                String                    @default("en") // en, sn, nd
+  accessibilityFeatures String?                   @default("[]") // JSON array
+  contentJson           String                    @default("{}") // Full lesson content (all sections)
+  plainText             String?
+  language              String                    @default("en")
+  sourceIds             String[] // References to approved sources
+  createdById           String
+  createdAt             DateTime                  @default(now())
+  updatedAt             DateTime                  @updatedAt
+  publishedAt           DateTime?
+  archivedAt            DateTime?
+  sections              LessonSection[]
+  versions              CurriculumLessonVersion[]
+  reviews               LessonReview[]
+  analytics             LessonAnalytics[]
+  improvementReqs       ContentImprovement[]
+  publishingQueue       PublishingQueue[]
+
+  @@index([authorityId, subjectId])
+  @@index([status])
+  @@index([curriculumCode])
+}
+
+model CurriculumLessonVersion {
+  id          String           @id @default(uuid())
+  lessonId    String
+  lesson      CurriculumLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  version     Int
+  contentJson String
+  plainText   String?
+  title       String
+  changedById String
+  changeNote  String?
+  createdAt   DateTime         @default(now())
+}
+
+enum LessonSectionType {
+  INTRODUCTION
+  OBJECTIVES
+  VOCABULARY
+  WARM_UP
+  TEACHING
+  WORKED_EXAMPLES
+  PRACTICE
+  INTERACTIVE_ACTIVITIES
+  SUMMARY
+  FLASHCARDS
+  MIND_MAP
+  QUIZ
+  HOMEWORK
+  FURTHER_READING
+  VIDEO
+  AUDIO
+  DOWNLOADS
+}
+
+model LessonSection {
+  id          String            @id @default(uuid())
+  lessonId    String
+  lesson      CurriculumLesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  sectionType LessonSectionType
+  sortOrder   Int
+  title       String?
+  contentJson String            @default("{}")
+  mediaIds    String[] // References to MediaAsset
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+// ── Review Workflow ─────────────────────────────────────────────────────
+
+enum ReviewType {
+  PEER_REVIEW
+  QUALITY_REVIEW
+  FINAL_APPROVAL
+}
+
+enum ReviewDecision {
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
+  RETURNED
+  REJECTED
+}
+
+model LessonReview {
+  id          String           @id @default(uuid())
+  lessonId    String
+  lesson      CurriculumLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  reviewType  ReviewType
+  reviewerId  String
+  decision    ReviewDecision   @default(PENDING)
+  comment     String?
+  sectionRef  String?
+  round       Int              @default(1)
+  deadline    DateTime?
+  completedAt DateTime?
+  createdAt   DateTime         @default(now())
+}
+
+model ContentReviewAssignment {
+  id           String         @id @default(uuid())
+  resourceId   String // CurriculumLesson or GeneratedResource id
+  resourceType String // "lesson" or "generated_resource"
+  reviewerId   String
+  reviewType   ReviewType     @default(PEER_REVIEW)
+  status       ReviewDecision @default(PENDING)
+  dueAt        DateTime?
+  createdAt    DateTime       @default(now())
+  completedAt  DateTime?
+}
+
+// ── Publishing ──────────────────────────────────────────────────────────
+
+enum RolloutScope {
+  IMMEDIATE
+  SCHEDULED
+  PILOT_SCHOOLS
+  PILOT_PROVINCES
+  NATIONAL
+}
+
+model PublishingQueue {
+  id              String            @id @default(uuid())
+  lessonId        String?
+  lesson          CurriculumLesson? @relation(fields: [lessonId], references: [id])
+  resourceId      String? // GeneratedResource id
+  resourceType    String? // "lesson" or "generated_resource"
+  scope           RolloutScope      @default(IMMEDIATE)
+  scheduledAt     DateTime?
+  publishedAt     DateTime?
+  publishedById   String?
+  rolloutMetadata String?           @default("{}") // pilot schools/provinces JSON
+  notes           String?
+  status          String            @default("pending") // pending, publishing, published, failed, rolled_back
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([status])
+  @@index([scheduledAt])
+}
+
+model PilotProgram {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  scope       String // "schools" or "provinces"
+  targets     String   @default("[]") // JSON array of schoolIds or province codes
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ── Multimedia / Media Library ──────────────────────────────────────────
+
+enum MediaType {
+  VIDEO
+  AUDIO
+  IMAGE
+  DIAGRAM
+  ANIMATION
+  INFOGRAPHIC
+  SLIDE
+  INTERACTIVE_EXERCISE
+}
+
+model MediaAsset {
+  id             String         @id @default(uuid())
+  title          String
+  description    String?
+  mediaType      MediaType
+  fileName       String
+  filePath       String
+  mimeType       String
+  fileSize       Int?
+  durationSecs   Int? // for video/audio
+  width          Int? // for images
+  height         Int? // for images
+  url            String?
+  thumbnailUrl   String?
+  captions       String? // VTT/JSON
+  transcript     String?
+  altText        String?
+  language       String         @default("en")
+  copyright      String?
+  license        String?
+  approvalStatus ApprovalStatus @default(PENDING)
+  version        Int            @default(1)
+  tags           String[]
+  metadata       String?        @default("{}")
+  uploadedById   String
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([mediaType])
+  @@index([approvalStatus])
+}
+
+// ── Content Analytics ───────────────────────────────────────────────────
+
+model LessonAnalytics {
+  id                     String           @id @default(uuid())
+  lessonId               String
+  lesson                 CurriculumLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  totalViews             Int              @default(0)
+  uniqueStudents         Int              @default(0)
+  completionRate         Float? // 0-100
+  averageScore           Float?
+  weakObjectives         String?          @default("[]")
+  dropOffPoints          String?          @default("[]")
+  averageTimeSpent       Int? // seconds
+  quizPerformance        String?          @default("{}")
+  flashcardUsage         Int              @default(0)
+  mindMapUsage           Int              @default(0)
+  videoCompletions       Int              @default(0)
+  audioCompletions       Int              @default(0)
+  homeworkCompletionRate Float?
+  periodStart            DateTime
+  periodEnd              DateTime
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+
+  @@unique([lessonId, periodStart, periodEnd])
+  @@index([lessonId])
+}
+
+model ContentAnalyticsEvent {
+  id        String   @id @default(uuid())
+  lessonId  String
+  eventType String // "view", "complete", "quiz_attempt", "flashcard_review", etc.
+  userId    String?
+  studentId String?
+  metadata  String?  @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([lessonId, eventType])
+  @@index([createdAt])
+}
+
+// ── Content Quality Assurance ───────────────────────────────────────────
+
+model QualityCheckConfig {
+  id        String   @id @default(uuid())
+  name      String
+  checkType String   @unique // "grammar", "spelling", "reading_level", "bias", "hallucination", etc.
+  isEnabled Boolean  @default(true)
+  threshold Float? // pass/fail threshold
+  config    String?  @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ── AI Content Improvement Recommendations ─────────────────────────────
+
+model ContentImprovement {
+  id         String           @id @default(uuid())
+  lessonId   String
+  lesson     CurriculumLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  category   String // "examples", "explanations", "exercises", "visuals", "assessments", "language", "citations"
+  suggestion String
+  reason     String?
+  severity   String           @default("suggestion") // suggestion, recommendation, required
+  applied    Boolean          @default(false)
+  appliedAt  DateTime?
+  createdAt  DateTime         @default(now())
+}
+
+// ── Content Search Index (materialized for full-text search) ────────────
+
+model ContentSearchIndex {
+  id          String   @id @default(uuid())
+  entityType  String // "lesson", "topic", "source", "media", "quiz", "flashcard", "mindmap"
+  entityId    String
+  title       String
+  description String?
+  content     String?
+  tags        String[]
+  authors     String?
+  curriculum  String?
+  status      String?
+  locale      String   @default("en")
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+
+  @@index([entityType])
+  @@index([locale])
+}
+
+// ── Localization ───────────────────────────────────────────────────────
+
+enum ContentLocale {
+  EN
+  SN // Shona
+  ND // Ndebele
+}
+
+model ContentTranslation {
+  id           String        @id @default(uuid())
+  lessonId     String
+  locale       ContentLocale
+  title        String
+  contentJson  String
+  translatedBy String?
+  approved     Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@unique([lessonId, locale])
+}
+
+// ── Content Security Audit ──────────────────────────────────────────────
+
+model ContentAuditEvent {
+  id         String   @id @default(uuid())
+  userId     String
+  action     String // "create", "edit", "submit", "review", "approve", "reject", "publish", "archive", "rollback"
+  entityType String // "lesson", "resource", "source", "media", "template"
+  entityId   String
+  details    String?  @default("{}")
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// PHASE 10 — Adaptive Learning, Gamification & Student Success
+// ══════════════════════════════════════════════════════════════════════════
+
+model LearningGoal {
+  id         String    @id @default(uuid())
+  studentId  String
+  goalType   String
+  target     Float
+  current    Float     @default(0)
+  subjectId  String?
+  deadline   DateTime?
+  achieved   Boolean   @default(false)
+  achievedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model StudySchedule {
+  id              String   @id @default(uuid())
+  studentId       String
+  dayOfWeek       Int
+  startTime       String
+  durationMinutes Int
+  subjectId       String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model XPLevel {
+  id        String   @id @default(uuid())
+  level     Int      @unique
+  minXP     Int
+  maxXP     Int
+  title     String
+  createdAt DateTime @default(now())
+}
+
+model Challenge {
+  id            String   @id @default(uuid())
+  name          String
+  description   String?
+  challengeType String
+  subjectId     String?
+  criteriaType  String
+  criteriaValue Int
+  xpReward      Int      @default(100)
+  badgeId       String?
+  scope         String   @default("national") // "province", "school", "national", "class"
+  provinceId    String?
+  schoolId      String?
+  startDate     DateTime
+  endDate       DateTime
+  isActive      Boolean  @default(true)
+  createdBy     String?
+  createdAt     DateTime @default(now())
+}
+
+model ChallengeParticipation {
+  id          String    @id @default(uuid())
+  challengeId String
+  studentId   String
+  progress    Int       @default(0)
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([challengeId, studentId])
+}
+
+model Quest {
+  id                  String   @id @default(uuid())
+  title               String
+  description         String?
+  questType           String
+  subjectId           String?
+  topicId             String?
+  requirements        String   @default("[]")
+  xpReward            Int      @default(200)
+  badgeId             String?
+  certificateTemplate String?
+  sortOrder           Int      @default(0)
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+}
+
+model QuestProgress {
+  id            String    @id @default(uuid())
+  questId       String
+  studentId     String
+  progress      Float     @default(0)
+  completed     Boolean   @default(false)
+  completedAt   DateTime?
+  xpAwarded     Boolean   @default(false)
+  certificateId String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([questId, studentId])
+}
+
+model Certificate {
+  id                String    @id @default(uuid())
+  studentId         String
+  certificateType   String
+  title             String
+  description       String?
+  issueDate         DateTime  @default(now())
+  expiryDate        DateTime?
+  uniqueHash        String    @unique
+  qrData            String?
+  recipientName     String
+  achievementDetail String?   @default("{}")
+  issuerName        String    @default("Teacher Assistant")
+  isVerified        Boolean   @default(false)
+  verifiedAt        DateTime?
+  templateUsed      String?
+  fileUrl           String?
+  createdAt         DateTime  @default(now())
+}
+
+model StudyGroup {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  subjectId   String?
+  levelId     String?
+  schoolId    String?
+  inviteCode  String?  @unique
+  isPublic    Boolean  @default(false)
+  isModerated Boolean  @default(true)
+  createdById String
+  maxMembers  Int      @default(30)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model GroupMembership {
+  id        String   @id @default(uuid())
+  groupId   String
+  studentId String
+  role      String   @default("member")
+  joinedAt  DateTime @default(now())
+
+  @@unique([groupId, studentId])
+}
+
+model GroupDiscussion {
+  id             String   @id @default(uuid())
+  groupId        String
+  authorId       String
+  title          String
+  content        String
+  isPinned       Boolean  @default(false)
+  isAnnouncement Boolean  @default(false)
+  moderated      Boolean  @default(false)
+  moderatedById  String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model DiscussionMessage {
+  id            String   @id @default(uuid())
+  discussionId  String
+  authorId      String
+  content       String
+  isEdited      Boolean  @default(false)
+  moderated     Boolean  @default(false)
+  moderatedById String?
+  createdAt     DateTime @default(now())
+}
+
+model PeerMentorSession {
+  id           String    @id @default(uuid())
+  mentorId     String
+  menteeId     String
+  subjectId    String?
+  topicId      String?
+  status       String    @default("scheduled")
+  scheduledAt  DateTime?
+  completedAt  DateTime?
+  mentorNotes  String?
+  menteeRating Int?
+  createdAt    DateTime  @default(now())
+}
+
+model EngagementScore {
+  id                  String    @id @default(uuid())
+  studentId           String    @unique
+  engagementScore     Float     @default(0)
+  confidenceScore     Float     @default(0)
+  readinessScore      Float     @default(0)
+  motivationIndicator String    @default("neutral")
+  knowledgeGraph      String?   @default("{}")
+  weakTopics          String?   @default("[]")
+  strongTopics        String?   @default("[]")
+  lastCalculatedAt    DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+}
+
+// ── Mock Examinations ─────────────────────────────────────────────────
+
+model MockExam {
+  id              String    @id @default(uuid())
+  studentId       String
+  title           String
+  subjectId       String?
+  levelId         String?
+  durationMinutes Int       @default(120)
+  totalMarks      Int       @default(100)
+  questionCount   Int       @default(10)
+  questions       String    @default("[]") // JSON array of question IDs or content
+  startTime       DateTime?
+  endTime         DateTime?
+  status          String    @default("pending") // "pending", "in_progress", "completed", "expired"
+  score           Float?
+  percentage      Float?
+  passed          Boolean?
+  answers         String?   @default("{}")
+  startedAt       DateTime?
+  completedAt     DateTime?
+  createdAt       DateTime  @default(now())
+}
+
+// ── Spaced Repetition ─────────────────────────────────────────────────
+
+model SpacedRepetitionItem {
+  id             String    @id @default(uuid())
+  studentId      String
+  subjectId      String?
+  topicId        String?
+  cardType       String // "flashcard", "concept", "formula", "definition"
+  frontText      String
+  backText       String
+  easinessFactor Float     @default(2.5)
+  interval       Int       @default(0) // days
+  repetitions    Int       @default(0)
+  nextReviewAt   DateTime  @default(now())
+  lastReviewAt   DateTime?
+  lastQuality    Int? // 0-5 SM-2 quality
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([studentId, nextReviewAt])
+}
+
+// ── AI Learning Coach ─────────────────────────────────────────────────
+
+model CoachSession {
+  id              String         @id @default(uuid())
+  studentId       String
+  sessionType     String // "check_in", "goal_review", "struggle_help", "motivation", "planning"
+  summary         String?
+  recommendations String?        @default("[]") // JSON array
+  sentimentScore  Float?
+  isDismissed     Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  messages        CoachMessage[]
+}
+
+model CoachMessage {
+  id           String       @id @default(uuid())
+  sessionId    String
+  coachSession CoachSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role         String // "coach", "student"
+  content      String
+  metadata     String?      @default("{}")
+  createdAt    DateTime     @default(now())
+
+  @@index([sessionId])
 }

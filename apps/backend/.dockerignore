@@ -1,0 +1,10 @@
+node_modules
+dist
+.git
+*.md
+.env
+.env.*
+storage
+uploads
+coverage
+__tests__

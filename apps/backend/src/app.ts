@@ -1,6 +1,17 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import { securityHeaders } from "./middleware/security.js";
+import { httpLogger, requestIdMiddleware, performanceTiming } from "./services/observability.js";
+import { dynamicRateLimiter, authLimiter, uploadLimiter, strictAiLimiter } from "./middleware/rate-limit.js";
+import { requireAuth } from "./middleware/auth-middleware.js";
+import { AuthorizationError } from "./services/authorization.js";
+import { trackError } from "./services/error-tracker.js";
+import { getHealth, getReadiness, getLiveness } from "./services/health.js";
+
+import { apiDocsRouter } from "./services/api-docs.js";
+import contentStudioRouter from "./routes/content-studio.js";
+import adaptiveLearningRouter from "./routes/adaptive-learning.js";
 import authRouter from "./routes/auth.js";
 import classesRouter from "./routes/classes.js";
 import notebooksRouter from "./routes/notebooks.js";
@@ -32,7 +43,6 @@ import studentResourcesRouter from "./routes/student-resources.js";
 import masteryRouter from "./routes/mastery.js";
 import competitionsRouter from "./routes/competitions.js";
 import notificationsRouter from "./routes/notifications.js";
-import { requireAuth } from "./middleware/auth-middleware.js";
 import aiLearningRouter from "./routes/ai/learning.js";
 import aiWritingRouter from "./routes/ai/writing.js";
 import aiSafetyRouter from "./routes/ai/safety.js";
@@ -43,6 +53,15 @@ import aiAdminRouter from "./routes/ai/admin/admin.js";
 
 const app = express();
 
+// ── Observability (first — before all middleware) ──────────────────────
+app.use(requestIdMiddleware);
+app.use(httpLogger);
+app.use(performanceTiming);
+
+// ── Security headers ──────────────────────────────────────────────────
+app.use(securityHeaders);
+
+// ── Body parsing ──────────────────────────────────────────────────────
 app.use(cors());
 app.use(express.json({ limit: "50mb" }));
 
@@ -53,6 +72,21 @@ app.use("/api/v1", (req, res, next) => {
   requireAuth(req, res, next);
 });
 
+// ── Rate limiting (after auth, skipped in test environment) ──
+if (process.env.NODE_ENV !== "test") {
+  app.use("/api/v1/auth/login", authLimiter);
+  app.use("/api/v1/auth/register", authLimiter);
+  app.use("/api/v1/ai", strictAiLimiter);
+  app.use("/api/v1/ai/learning", strictAiLimiter);
+  app.use("/api/v1/ai/writing", strictAiLimiter);
+  app.use("/api/v1/ai/assist", strictAiLimiter);
+  app.use("/api/v1/ai/safety", strictAiLimiter);
+  app.use("/api/v1/ai/services", strictAiLimiter);
+  app.use("/api/v1/ai/admin", strictAiLimiter);
+  app.use("/api/v1/uploads", uploadLimiter);
+}
+
+// ── Route mounts ──────────────────────────────────────────────────────
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/classes", classesRouter);
 app.use("/api/v1/notebooks", notebooksRouter);
@@ -84,7 +118,6 @@ app.use("/api/v1/student-resources", studentResourcesRouter);
 app.use("/api/v1/mastery", masteryRouter);
 app.use("/api/v1/competitions", competitionsRouter);
 app.use("/api/v1/notifications", notificationsRouter);
-// Modular AI routes — replaces monolithic ai-tutor.ts and ai-services.ts
 app.use("/api/v1/ai/learning", aiLearningRouter);
 app.use("/api/v1/ai/writing", aiWritingRouter);
 app.use("/api/v1/ai/safety", aiSafetyRouter);
@@ -93,8 +126,46 @@ app.use("/api/v1/ai/services", aiServicesModularRouter);
 app.use("/api/v1/ai/config", aiConfigRouter);
 app.use("/api/v1/ai/admin", aiAdminRouter);
 
-app.get("/health", (_req, res) => {
-  res.json({ status: "ok" });
+// ── Content Studio ────────────────────────────────────────────────────
+app.use("/api/v1/content-studio", contentStudioRouter);
+
+// ── Adaptive Learning ─────────────────────────────────────────────────
+app.use("/api/v1/adaptive-learning", adaptiveLearningRouter);
+
+// ── API documentation ─────────────────────────────────────────────────
+app.use("/api-docs", apiDocsRouter);
+
+// ── Health checks ──────────────────────────────────────────────────────
+app.get("/health", async (_req, res) => {
+  const result = await getLiveness();
+  res.json(result);
+});
+
+app.get("/ready", async (_req, res) => {
+  const result = await getReadiness();
+  res.status(result.status === "fail" ? 503 : 200).json(result);
+});
+
+app.get("/live", async (_req, res) => {
+  const result = await getHealth();
+  res.status(result.status === "fail" ? 503 : result.status === "warn" ? 200 : 200).json(result);
+});
+
+// ── Global error handler ──────────────────────────────────────────────
+app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  if (err instanceof AuthorizationError) {
+    return res.status(err.statusCode).json({ error: err.message });
+  }
+  if (err instanceof SyntaxError && "body" in err) {
+    return res.status(400).json({ error: "Invalid JSON in request body" });
+  }
+  trackError({
+    message: err.message,
+    severity: "high",
+    stack: err.stack,
+    code: "UNHANDLED_ERROR",
+  });
+  res.status(500).json({ error: "Internal server error" });
 });
 
 export default app;

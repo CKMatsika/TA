@@ -46,11 +46,17 @@ beforeAll(async () => {
       .send({ parentProfileId, householdId, firstName: "Phase7", lastName: "Child", preferredName: "P7", dateOfBirth: "2012-06-15", language: "en" });
     if ([200, 201].includes(step1.status)) {
       studentId = step1.body.studentProfileId;
+      await prisma.parentChildRelationship.create({
+        data: { parentProfileId, studentId, relationship: "GUARDIAN", isApproved: true, approvedAt: new Date() },
+      });
     }
   }
 });
 
 afterAll(async () => {
+  if (studentId && parentProfileId) {
+    await prisma.parentChildRelationship.deleteMany({ where: { studentId, parentProfileId } });
+  }
   if (tutorConversationId) {
     await prisma.tutorMessage.deleteMany({ where: { conversationId: tutorConversationId } });
     await prisma.tutorContext.deleteMany({ where: { conversationId: tutorConversationId } });

@@ -17,6 +17,15 @@ import ParentPortal from "./pages/ParentPortal";
 import StudentPortal from "./pages/StudentPortal";
 import SubjectSpecialist from "./pages/SubjectSpecialist";
 import AdminAIControl from "./pages/AdminAIControl";
+import AdaptiveLearning from "./pages/AdaptiveLearning";
+import StudyGroups from "./pages/StudyGroups";
+import Coach from "./pages/Coach";
+import SpacedRepetition from "./pages/SpacedRepetition";
+import MockExams from "./pages/MockExams";
+import KnowledgeMap from "./pages/KnowledgeMap";
+import Certificates from "./pages/Certificates";
+import Notifications from "./pages/Notifications";
+import MentorSessions from "./pages/MentorSessions";
 
 function AppContent() {
   const { user, loading } = useAuth();
@@ -45,6 +54,15 @@ function AppContent() {
           <Route path="/student-portal" element={<StudentPortal />} />
           <Route path="/specialist" element={<SubjectSpecialist />} />
           <Route path="/admin/ai" element={<AdminAIControl />} />
+          <Route path="/adaptive-learning" element={<AdaptiveLearning />} />
+          <Route path="/study-groups" element={<StudyGroups />} />
+          <Route path="/coach" element={<Coach />} />
+          <Route path="/spaced-repetition" element={<SpacedRepetition />} />
+          <Route path="/mock-exams" element={<MockExams />} />
+          <Route path="/knowledge-map" element={<KnowledgeMap />} />
+          <Route path="/certificates" element={<Certificates />} />
+          <Route path="/notifications" element={<Notifications />} />
+          <Route path="/mentor-sessions" element={<MentorSessions />} />
         </Routes>
       </main>
     </div>

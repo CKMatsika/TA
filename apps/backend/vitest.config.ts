@@ -6,5 +6,21 @@ export default defineConfig({
     environment: "node",
     setupFiles: [],
     testTimeout: 30000,
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "json", "html"],
+      include: ["src/**/*.ts"],
+      exclude: [
+        "src/**/__tests__/**",
+        "src/generated/**",
+        "src/index.ts",
+      ],
+      thresholds: {
+        statements: 70,
+        branches: 70,
+        functions: 70,
+        lines: 70,
+      },
+    },
   },
 });

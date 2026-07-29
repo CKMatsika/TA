@@ -368,8 +368,10 @@ Supports DeepSeek, OpenAI, Gemini, Anthropic, Groq, and mock mode. Configure via
 ## Security
 
 - **Global auth enforcement**: All `/api/v1/*` endpoints require a valid JWT (Bearer token) except `/auth/*`, `/parent/register`, and `/parent/verify-email`. Applied at the Express middleware level in `src/app.ts`.
+- **Ownership enforcement**: All student-data endpoints verify the authenticated user owns or is linked to the target resource. `src/services/authorization.ts` provides `assertCanAccessStudent`, `assertCanAccessHousehold`, `assertCanAccessConversation`, `assertCanAccessWritingSession`, `assertCanAccessRevisionPlan`, `assertCanAccessOcrJob`, `assertCanAccessAudioJob`, `assertCanAccessRemediationPlan`, `assertCanAccessParentGuidanceReport`, and `assertCanAccessModerationCase`. Parents can access their linked children's data; students can access their own; admins can access all.
 - **Role-based access**: Admin endpoints (`/api/v1/ai/admin/*`) require `PLATFORM_ADMIN`, `SUPER_ADMIN`, or appropriate role (verified via `requireRole` middleware in `src/middleware/auth-middleware.ts`).
 - **Token validation**: JWT access tokens (default 24h expiry) verified on every request via `verifyToken()`.
+- **Global error handler**: Catches unhandled errors with consistent JSON responses (`AuthorizationError` → 403, `SyntaxError` → 400, others → 500).
 
 ## Environment Variables
 
@@ -402,15 +404,40 @@ npx tsc --noEmit
 ```
 
 Test coverage:
-- **51 Phase 6+7 integration tests** (`phase6.test.ts`, `phase7.test.ts`) — covers parent registration, add-child wizard, home curriculum, learning, gamification, competitions, tutor conversations, writing, audio/OCR, providers, usage limits, feature flags, remediation
-- **42 security & validation tests** (`phase7-security.test.ts`) — covers auth enforcement (21 Phase 7 + 8 Phase 6 endpoints), valid/invalid token auth, public endpoint accessibility, admin role protection (3 endpoints), input validation, moderation check
+- **30 Phase 6 integration tests** (`phase6.test.ts`) — parent registration, add-child wizard (8 steps), home curriculum, learning/homework, gamification, competitions, dashboard, notifications, mastery, student chat, resources
+- **21 Phase 7 integration tests** (`phase7.test.ts`) — AI tutor, practice questions, adaptive difficulty, revision plans, writing sessions, audio/OCR, providers, usage limits, feature flags, remediation
+- **61 security & validation tests** (`phase7-security.test.ts`) — auth enforcement (21 Phase 7 + 8 Phase 6 endpoints), valid/invalid token auth, public endpoint accessibility, admin role protection (3 endpoints), input validation, ownership enforcement (8 tests), moderation safety, authorization helper unit tests, middleware edge cases (7 tests)
+
+**112 tests total** across 3 test files — run with `npx vitest run` in `apps/backend`.
+
+### Shared Runtime Validation
+
+The `@teacher-assistant/shared` package (`packages/shared/src/validators.ts`) provides Zod schemas for critical Phase 7 request/response types:
+- `AiGenerationRequestSchema`, `TutorConversationCreateSchema`, `CopilotRequestSchema`
+- `PracticeQuestionRequestSchema`, `RevisionPlanRequestSchema`, `ParentGuidanceRequestSchema`
+- `HomeworkSessionCreateSchema`, `LoginRequestSchema`, `ParentRegisterSchema`
+
+## Mobile App
+
+React Native (Expo) app with 7 screens:
+
+| Screen | Route | Description |
+|--------|-------|-------------|
+| Dashboard | `Dashboard` | Class schedule, notebook, AI tools overview |
+| Notebook | `Notebook` | Source-grounded AI Q&A |
+| Attendance | `Attendance` | Take class attendance |
+| AI Tutor | `Tutor` | Personalised home-learning assistant with chat |
+| AI Copilot | `Copilot` | Draft lessons, quizzes, and study aids |
+| Homework Assistant | `Homework` | Socratic guidance for homework questions |
+| Parent Guidance | `ParentGuidance` | Weekly summaries and progress insights |
 
 ## CI/CD
 
 GitHub Actions workflow (`.github/workflows/ci.yml`):
-- Runs backend tests against PostgreSQL 16
-- Type-checks backend and desktop
-- Triggered on push to `main` and `phase-*` branches
+- **lint** — TypeScript type-check on backend
+- **typecheck** — TypeScript type-check on backend, desktop, and mobile
+- **test-backend** (depends on lint + typecheck) — runs backend tests against PostgreSQL 16 with coverage, seeds test data, enforces 70% coverage thresholds
+- Triggered on push to `main` and `phase-*` branches, and pull requests against `main`
 
 ## Notes
 

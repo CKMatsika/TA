@@ -1,5 +1,8 @@
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import { useState, useEffect } from "react";
+
+const API = "http://localhost:4000/api/v1/adaptive-learning";
 
 const links = [
   { to: "/", label: "Dashboard", mark: "01" },
@@ -17,10 +20,32 @@ const links = [
   { to: "/student-portal", label: "Student Portal", mark: "13" },
   { to: "/specialist", label: "Subject Specialist", mark: "14" },
   { to: "/admin/ai", label: "AI Control Centre", mark: "15" },
+  { to: "/adaptive-learning", label: "Adaptive Learning", mark: "16" },
+  { to: "/study-groups", label: "Study Groups", mark: "17" },
+  { to: "/coach", label: "AI Coach", mark: "18" },
+  { to: "/spaced-repetition", label: "Spaced Rep.", mark: "19" },
+  { to: "/mock-exams", label: "Mock Exams", mark: "20" },
+  { to: "/knowledge-map", label: "Knowledge Map", mark: "21" },
+  { to: "/certificates", label: "Certificates", mark: "22" },
+  { to: "/notifications", label: "Notifications", mark: "23" },
+  { to: "/mentor-sessions", label: "Mentor Sessions", mark: "24" },
 ];
 
 export default function Sidebar() {
   const { user, logout } = useAuth();
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    fetch(`${API}/notifications/unread-count`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => r.json()).then((d) => setUnreadCount(d.count ?? d.unread ?? 0)).catch(() => {});
+    const interval = setInterval(() => {
+      fetch(`${API}/notifications/unread-count`, { headers: { Authorization: `Bearer ${token}` } })
+        .then((r) => r.json()).then((d) => setUnreadCount(d.count ?? d.unread ?? 0)).catch(() => {});
+    }, 30000);
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <aside className="sidebar">
@@ -40,6 +65,9 @@ export default function Sidebar() {
           >
             <span className="sidebar-link-mark">{link.mark}</span>
             {link.label}
+            {link.to === "/notifications" && unreadCount > 0 && (
+              <span style={{ marginLeft: "auto", background: "#ef4444", color: "#fff", borderRadius: 10, padding: "1px 7px", fontSize: 10, fontWeight: 700, lineHeight: "16px" }}>{unreadCount}</span>
+            )}
           </NavLink>
         ))}
       </nav>

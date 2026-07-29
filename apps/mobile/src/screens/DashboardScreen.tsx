@@ -27,6 +27,60 @@ export default function DashboardScreen({ navigation }: Props) {
         <Text style={styles.cardTitle}>Form 3B — Mathematics</Text>
         <Text style={styles.cardMeta}>4 sources · ask a quick question</Text>
       </Pressable>
+
+      <Pressable
+        style={styles.card}
+        onPress={() => navigation.navigate("Tutor", { studentId: "s-1" })}
+      >
+        <Text style={styles.cardEyebrow}>AI TUTOR</Text>
+        <Text style={styles.cardTitle}>Personalised Home-Learning</Text>
+        <Text style={styles.cardMeta}>Explain, practise, and assess</Text>
+      </Pressable>
+
+      <Pressable
+        style={styles.card}
+        onPress={() => navigation.navigate("Copilot")}
+      >
+        <Text style={styles.cardEyebrow}>AI COPILOT</Text>
+        <Text style={styles.cardTitle}>Draft Lessons & Quizzes</Text>
+        <Text style={styles.cardMeta}>Generate teaching materials in seconds</Text>
+      </Pressable>
+
+      <Pressable
+        style={styles.card}
+        onPress={() => navigation.navigate("Homework")}
+      >
+        <Text style={styles.cardEyebrow}>HOMEWORK</Text>
+        <Text style={styles.cardTitle}>Homework Assistant</Text>
+        <Text style={styles.cardMeta}>Socratic hints and step-by-step guidance</Text>
+      </Pressable>
+
+      <Pressable
+        style={styles.card}
+        onPress={() => navigation.navigate("ParentGuidance")}
+      >
+        <Text style={styles.cardEyebrow}>PARENTS</Text>
+        <Text style={styles.cardTitle}>Parent Guidance Reports</Text>
+        <Text style={styles.cardMeta}>Weekly summaries and progress insights</Text>
+      </Pressable>
+
+      <Pressable
+        style={styles.card}
+        onPress={() => navigation.navigate("Adaptive")}
+      >
+        <Text style={styles.cardEyebrow}>LEARNING</Text>
+        <Text style={styles.cardTitle}>Adaptive Learning</Text>
+        <Text style={styles.cardMeta}>Personalized goals and recommendations</Text>
+      </Pressable>
+
+      <Pressable
+        style={styles.card}
+        onPress={() => navigation.navigate("Coach")}
+      >
+        <Text style={styles.cardEyebrow}>COACH</Text>
+        <Text style={styles.cardTitle}>AI Learning Coach</Text>
+        <Text style={styles.cardMeta}>Study tips and guidance</Text>
+      </Pressable>
     </ScrollView>
   );
 }

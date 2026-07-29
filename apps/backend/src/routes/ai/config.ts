@@ -1,5 +1,8 @@
 import { Router } from "express";
 import prisma from "../../services/database.js";
+import type { AuthenticatedRequest } from "../../middleware/auth-middleware.js";
+import { requireAuth } from "../../middleware/auth-middleware.js";
+import { assertCanAccessStudent, AuthorizationError, } from "../../services/authorization.js";
 import { listProviders, getProvider, listModels, getModel, } from "../../services/provider-config-service.js";
 import { getStudentLimits, } from "../../services/usage-limit-service.js";
 import { recordAiUsage, getDailyUsage, getStudentUsageSummary, } from "../../services/ai/index.js";
@@ -8,7 +11,7 @@ import { getAllFlags, getFlag, } from "../../services/feature-flag-service.js";
 
 const router = Router();
 
-router.get("/providers", async (_req, res) => {
+router.get("/providers", requireAuth, async (_req: AuthenticatedRequest, res) => {
   try {
     const providers = await listProviders();
     res.json(providers);
@@ -17,7 +20,7 @@ router.get("/providers", async (_req, res) => {
   }
 });
 
-router.get("/providers/:providerId", async (req, res) => {
+router.get("/providers/:providerId", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const provider = await getProvider(req.params.providerId);
     if (!provider) return res.status(404).json({ error: "Provider not found" });
@@ -27,7 +30,7 @@ router.get("/providers/:providerId", async (req, res) => {
   }
 });
 
-router.get("/models", async (req, res) => {
+router.get("/models", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const models = await listModels(req.query.providerId as string);
     res.json(models);
@@ -36,7 +39,7 @@ router.get("/models", async (req, res) => {
   }
 });
 
-router.get("/models/:modelId", async (req, res) => {
+router.get("/models/:modelId", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const model = await getModel(req.params.modelId);
     if (!model) return res.status(404).json({ error: "Model not found" });
@@ -46,41 +49,52 @@ router.get("/models/:modelId", async (req, res) => {
   }
 });
 
-router.get("/usage/limits", async (req, res) => {
+router.get("/usage/limits", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     if (req.query.studentId) {
+      if (req.user) await assertCanAccessStudent(req.user, req.query.studentId as string);
       const limits = await getStudentLimits(req.query.studentId as string);
       return res.json(limits);
     }
     const limits = await prisma.aIUsageLimit.findMany({ where: { scope: "global" } });
     res.json(limits);
   } catch (err) {
-    res.status(400).json({ error: (err as Error).message });
+    const status = err instanceof AuthorizationError ? (err as AuthorizationError).statusCode : 400;
+    res.status(status).json({ error: (err as Error).message });
   }
 });
 
-router.get("/usage/daily", async (req, res) => {
+router.get("/usage/daily", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const feature = req.query.feature as string | undefined;
     const studentId = req.query.studentId as string | undefined;
+    if (studentId && req.user) {
+      await assertCanAccessStudent(req.user, studentId);
+    }
     const usage = await getDailyUsage(feature, studentId);
     res.json(usage);
   } catch (err) {
-    res.status(400).json({ error: (err as Error).message });
+    const status = err instanceof AuthorizationError ? (err as AuthorizationError).statusCode : 400;
+    res.status(status).json({ error: (err as Error).message });
   }
 });
 
-router.get("/usage/student/:studentId", async (req, res) => {
+router.get("/usage/student/:studentId", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
+    if (req.user) await assertCanAccessStudent(req.user, req.params.studentId);
     const summary = await getStudentUsageSummary(req.params.studentId);
     res.json(summary);
   } catch (err) {
-    res.status(400).json({ error: (err as Error).message });
+    const status = err instanceof AuthorizationError ? (err as AuthorizationError).statusCode : 400;
+    res.status(status).json({ error: (err as Error).message });
   }
 });
 
-router.get("/usage/records", async (req, res) => {
+router.get("/usage/records", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
+    if (req.query.studentId && req.user) {
+      await assertCanAccessStudent(req.user, req.query.studentId as string);
+    }
     const where: Record<string, unknown> = {};
     if (req.query.studentId) where.studentId = req.query.studentId;
     if (req.query.feature) where.feature = req.query.feature;
@@ -88,7 +102,8 @@ router.get("/usage/records", async (req, res) => {
     const records = await prisma.aIUsageRecord.findMany({ where, orderBy: { date: "desc" }, take: Number(req.query.limit) || 50 });
     res.json(records);
   } catch (err) {
-    res.status(400).json({ error: (err as Error).message });
+    const status = err instanceof AuthorizationError ? (err as AuthorizationError).statusCode : 400;
+    res.status(status).json({ error: (err as Error).message });
   }
 });
 
