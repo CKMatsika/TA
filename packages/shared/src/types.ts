@@ -575,3 +575,390 @@ export interface AiFeatureFlag {
   isEnabled: boolean;
   config?: Record<string, unknown>;
 }
+
+// ── Phase 11 — Learning Intelligence Types ────────────────────────
+
+export enum LearningEventType {
+  STUDY_SESSION_STARTED = "STUDY_SESSION_STARTED",
+  STUDY_SESSION_ENDED = "STUDY_SESSION_ENDED",
+  LESSON_STARTED = "LESSON_STARTED",
+  LESSON_COMPLETED = "LESSON_COMPLETED",
+  LESSON_ABANDONED = "LESSON_ABANDONED",
+  VIDEO_STARTED = "VIDEO_STARTED",
+  VIDEO_COMPLETED = "VIDEO_COMPLETED",
+  TRANSCRIPT_OPENED = "TRANSCRIPT_OPENED",
+  SUMMARY_OPENED = "SUMMARY_OPENED",
+  MIND_MAP_OPENED = "MIND_MAP_OPENED",
+  FLASHCARD_REVIEWED = "FLASHCARD_REVIEWED",
+  FLASHCARD_MASTERED = "FLASHCARD_MASTERED",
+  QUIZ_STARTED = "QUIZ_STARTED",
+  QUIZ_ANSWERED = "QUIZ_ANSWERED",
+  QUIZ_COMPLETED = "QUIZ_COMPLETED",
+  QUIZ_RETRIED = "QUIZ_RETRIED",
+  PRACTICE_STARTED = "PRACTICE_STARTED",
+  PRACTICE_COMPLETED = "PRACTICE_COMPLETED",
+  TUTOR_QUESTION_ASKED = "TUTOR_QUESTION_ASKED",
+  TUTOR_HINT_REQUESTED = "TUTOR_HINT_REQUESTED",
+  HOMEWORK_ATTEMPT_SUBMITTED = "HOMEWORK_ATTEMPT_SUBMITTED",
+  REVISION_TASK_STARTED = "REVISION_TASK_STARTED",
+  REVISION_TASK_COMPLETED = "REVISION_TASK_COMPLETED",
+  RECOMMENDATION_VIEWED = "RECOMMENDATION_VIEWED",
+  RECOMMENDATION_ACCEPTED = "RECOMMENDATION_ACCEPTED",
+  RECOMMENDATION_COMPLETED = "RECOMMENDATION_COMPLETED",
+  RECOMMENDATION_DISMISSED = "RECOMMENDATION_DISMISSED",
+  ACHIEVEMENT_UNLOCKED = "ACHIEVEMENT_UNLOCKED",
+  INTERVENTION_TASK_STARTED = "INTERVENTION_TASK_STARTED",
+  INTERVENTION_TASK_COMPLETED = "INTERVENTION_TASK_COMPLETED",
+}
+
+export enum MasteryState {
+  NOT_STARTED = "NOT_STARTED",
+  INTRODUCED = "INTRODUCED",
+  DEVELOPING = "DEVELOPING",
+  APPROACHING_MASTERY = "APPROACHING_MASTERY",
+  MASTERED = "MASTERED",
+  AT_RISK_OF_DECAY = "AT_RISK_OF_DECAY",
+  NEEDS_RETEACHING = "NEEDS_RETEACHING",
+  INSUFFICIENT_EVIDENCE = "INSUFFICIENT_EVIDENCE",
+}
+
+export enum MasteryEvidenceType {
+  OFFICIAL_ASSESSMENT = "official_assessment",
+  PRACTICE = "practice",
+  QUIZ = "quiz",
+  REVISION = "revision",
+  AI_ASSISTED = "ai_assisted",
+  SELF_REPORTED = "self_reported",
+}
+
+export enum RecommendationType {
+  CONTINUE_LESSON = "CONTINUE_LESSON",
+  REVIEW_PREREQUISITE = "REVIEW_PREREQUISITE",
+  RETRY_QUIZ = "RETRY_QUIZ",
+  STUDY_WORKED_EXAMPLE = "STUDY_WORKED_EXAMPLE",
+  REVIEW_FLASHCARDS = "REVIEW_FLASHCARDS",
+  COMPLETE_TARGETED_PRACTICE = "COMPLETE_TARGETED_PRACTICE",
+  ASK_AI_TUTOR = "ASK_AI_TUTOR",
+  COMPLETE_HOMEWORK_ATTEMPT = "COMPLETE_HOMEWORK_ATTEMPT",
+  FOLLOW_CATCH_UP_PLAN = "FOLLOW_CATCH_UP_PLAN",
+  TAKE_STUDY_BREAK = "TAKE_STUDY_BREAK",
+  MAINTAIN_CURRENT_PACE = "MAINTAIN_CURRENT_PACE",
+  BEGIN_EXAM_REVISION = "BEGIN_EXAM_REVISION",
+  REQUEST_PARENT_SUPPORT = "REQUEST_PARENT_SUPPORT",
+  REVIEW_MISCONCEPTION = "REVIEW_MISCONCEPTION",
+  REVISIT_LESSON_SUMMARY = "REVISIT_LESSON_SUMMARY",
+  COMPLETE_INTERVENTION_TASK = "COMPLETE_INTERVENTION_TASK",
+  REPORT_CONTENT_PROBLEM = "REPORT_CONTENT_PROBLEM",
+}
+
+export enum RecommendationPriority {
+  LOW = "LOW",
+  MEDIUM = "MEDIUM",
+  HIGH = "HIGH",
+  URGENT = "URGENT",
+}
+
+export enum RecommendationStatus {
+  GENERATED = "GENERATED",
+  VIEWED = "VIEWED",
+  ACCEPTED = "ACCEPTED",
+  POSTPONED = "POSTPONED",
+  COMPLETED = "COMPLETED",
+  DISMISSED = "DISMISSED",
+  EXPIRED = "EXPIRED",
+}
+
+export enum WeakTopicCause {
+  KNOWLEDGE_GAP = "KNOWLEDGE_GAP",
+  PREREQUISITE_GAP = "PREREQUISITE_GAP",
+  COMMON_MISCONCEPTION = "COMMON_MISCONCEPTION",
+  CARELESS_ERROR_PATTERN = "CARELESS_ERROR_PATTERN",
+  READING_OR_LANGUAGE_DIFFICULTY = "READING_OR_LANGUAGE_DIFFICULTY",
+  LOW_ENGAGEMENT = "LOW_ENGAGEMENT",
+  INSUFFICIENT_EVIDENCE = "INSUFFICIENT_EVIDENCE",
+  POSSIBLE_CONTENT_PROBLEM = "POSSIBLE_CONTENT_PROBLEM",
+}
+
+export enum EducationalRiskType {
+  FALLING_BEHIND_PLAN = "FALLING_BEHIND_PLAN",
+  MASTERY_DECAY = "MASTERY_DECAY",
+  REPEATED_TOPIC_DIFFICULTY = "REPEATED_TOPIC_DIFFICULTY",
+  LOW_STUDY_CONSISTENCY = "LOW_STUDY_CONSISTENCY",
+  EXCESSIVE_SKIPPED_ACTIVITIES = "EXCESSIVE_SKIPPED_ACTIVITIES",
+  ENGAGEMENT_DECLINE = "ENGAGEMENT_DECLINE",
+  EXAM_READINESS_DECLINE = "EXAM_READINESS_DECLINE",
+  PROLONGED_INACTIVITY = "PROLONGED_INACTIVITY",
+  INCOMPLETE_REVISION_PLAN = "INCOMPLETE_REVISION_PLAN",
+  UNRESOLVED_MISCONCEPTION = "UNRESOLVED_MISCONCEPTION",
+  EXCESSIVE_AI_DEPENDENCY = "EXCESSIVE_AI_DEPENDENCY",
+  INTERVENTION_NOT_PROGRESSING = "INTERVENTION_NOT_PROGRESSING",
+}
+
+export enum EducationalRiskLevel {
+  INFORMATIONAL = "INFORMATIONAL",
+  LOW = "LOW",
+  MODERATE = "MODERATE",
+  HIGH = "HIGH",
+}
+
+export enum InterventionPlanType {
+  WEAK_TOPIC_RECOVERY = "WEAK_TOPIC_RECOVERY",
+  PREREQUISITE_RECOVERY = "PREREQUISITE_RECOVERY",
+  MISSED_LEARNING_CATCH_UP = "MISSED_LEARNING_CATCH_UP",
+  EXAM_PREPARATION = "EXAM_PREPARATION",
+  MASTERY_MAINTENANCE = "MASTERY_MAINTENANCE",
+  LOW_ENGAGEMENT_RECOVERY = "LOW_ENGAGEMENT_RECOVERY",
+  HOLIDAY_REVISION = "HOLIDAY_REVISION",
+  CONFIDENCE_REBUILDING = "CONFIDENCE_REBUILDING",
+  READING_SUPPORT = "READING_SUPPORT",
+  AI_DEPENDENCY_REDUCTION = "AI_DEPENDENCY_REDUCTION",
+}
+
+export enum InterventionPlanStatus {
+  PROPOSED = "PROPOSED",
+  AWAITING_PARENT_APPROVAL = "AWAITING_PARENT_APPROVAL",
+  APPROVED = "APPROVED",
+  ACTIVE = "ACTIVE",
+  PAUSED = "PAUSED",
+  COMPLETED = "COMPLETED",
+  DISMISSED = "DISMISSED",
+  EXPIRED = "EXPIRED",
+}
+
+export enum InterventionTaskStatus {
+  PENDING = "PENDING",
+  IN_PROGRESS = "IN_PROGRESS",
+  COMPLETED = "COMPLETED",
+  SKIPPED = "SKIPPED",
+  EXPIRED = "EXPIRED",
+}
+
+export enum ParentReportType {
+  WEEKLY_SUMMARY = "WEEKLY_SUMMARY",
+  MONTHLY_PROGRESS = "MONTHLY_PROGRESS",
+  SUBJECT_PROGRESS = "SUBJECT_PROGRESS",
+  REVISION_PROGRESS = "REVISION_PROGRESS",
+  EXAM_READINESS = "EXAM_READINESS",
+  ACHIEVEMENT_REPORT = "ACHIEVEMENT_REPORT",
+  INTERVENTION_HISTORY = "INTERVENTION_HISTORY",
+}
+
+export enum NotificationChannel {
+  IN_APP = "in_app",
+  EMAIL = "email",
+  SMS = "sms",
+}
+
+export enum DeliveryStatus {
+  PENDING = "PENDING",
+  SENT = "SENT",
+  DELIVERED = "DELIVERED",
+  FAILED = "FAILED",
+  READ = "READ",
+}
+
+export enum AnalyticsJobStatus {
+  PENDING = "PENDING",
+  RUNNING = "RUNNING",
+  COMPLETED = "COMPLETED",
+  FAILED = "FAILED",
+  RETRYING = "RETRYING",
+}
+
+export enum ConfidenceLevel {
+  VERY_LOW = "VERY_LOW",
+  LOW = "LOW",
+  MODERATE = "MODERATE",
+  HIGH = "HIGH",
+  VERY_HIGH = "VERY_HIGH",
+}
+
+// ── Interfaces ─────────────────────────────────────────────────────
+
+export interface LearningEvent {
+  id: string;
+  studentId: string;
+  householdId?: string;
+  curriculumId?: string;
+  programmeId?: string;
+  levelId?: string;
+  subjectId?: string;
+  unitId?: string;
+  topicId?: string;
+  lessonId?: string;
+  objectiveId?: string;
+  eventType: string;
+  activityType?: string;
+  timestamp: string;
+  durationSeconds?: number;
+  score?: number;
+  attemptNumber?: number;
+  difficulty?: string;
+  source?: string;
+  deviceType?: string;
+  networkMode?: string;
+  idempotencyKey?: string;
+  metadata?: any;
+  isValidated: boolean;
+  serverTimestamp: string;
+}
+
+export interface CreateLearningEventRequest {
+  studentId: string;
+  householdId?: string;
+  curriculumId?: string;
+  programmeId?: string;
+  levelId?: string;
+  subjectId?: string;
+  unitId?: string;
+  topicId?: string;
+  lessonId?: string;
+  objectiveId?: string;
+  eventType: string;
+  activityType?: string;
+  timestamp?: string;
+  durationSeconds?: number;
+  score?: number;
+  attemptNumber?: number;
+  difficulty?: string;
+  source?: string;
+  deviceType?: string;
+  networkMode?: string;
+  idempotencyKey: string;
+  metadata?: any;
+  isOfflineSync?: boolean;
+}
+
+export interface MasteryEvidenceSummary {
+  studentId: string;
+  objectiveId: string;
+  currentState: string;
+  masteryScore: number;
+  confidenceScore: number;
+  evidenceCount: number;
+  independentEvidence: number;
+  aiAssistedEvidence: number;
+  officialEvidence: number;
+  lastDemonstratedAt?: string;
+  nextReviewAt?: string;
+  stateChangeReason?: string;
+}
+
+export interface ExplainableRecommendation {
+  id: string;
+  studentId: string;
+  recommendationType: string;
+  priority: string;
+  status: string;
+  title: string;
+  description?: string;
+  evidenceSummary?: string;
+  evidence: any[];
+  subjectId?: string;
+  topicId?: string;
+  objectiveId?: string;
+  estimatedMinutes?: number;
+  expectedOutcome?: string;
+  alternativeAction?: string;
+  helpfulRating?: number;
+  outcomeScore?: number;
+  generatedAt: string;
+}
+
+export interface EducationalRiskSignal {
+  id: string;
+  studentId: string;
+  type: string;
+  level: string;
+  evidence: any[];
+  subjectId?: string;
+  topicId?: string;
+  confidence: number;
+  recommendedAction?: string;
+  generatedAt: string;
+  expiresAt?: string;
+  isResolved: boolean;
+}
+
+export interface InterventionPlan {
+  id: string;
+  studentId: string;
+  planType: string;
+  objective: string;
+  status: string;
+  startDate?: string;
+  reviewDate?: string;
+  expectedCompletionDate?: string;
+  estimatedDailyMinutes?: number;
+  expectedOutcome?: string;
+  parentApprovalStatus?: string;
+  progressPercentage: number;
+  tasks: InterventionTask[];
+}
+
+export interface InterventionTask {
+  id: string;
+  planId: string;
+  taskType: string;
+  order: number;
+  subjectId?: string;
+  topicId?: string;
+  estimatedDuration?: number;
+  status: string;
+  dueDate?: string;
+  attemptCount: number;
+}
+
+export interface ParentLearningReport {
+  id: string;
+  studentId: string;
+  reportType: string;
+  periodStart: string;
+  periodEnd: string;
+  summary?: string;
+  strengths: string[];
+  supportPriorities: string[];
+  parentActions: string[];
+}
+
+export interface LearningInsightSnapshot {
+  weeklyProgress: any;
+  improvedTopics: string[];
+  currentStrengths: string[];
+  priorityAreas: string[];
+  masteryProgress: any[];
+  revisionDue: number;
+  studyConsistency?: number;
+  nextBestAction: any;
+}
+
+export interface CohortMetric {
+  dimension: string;
+  dimensionValue: string;
+  periodStart: string;
+  periodEnd: string;
+  metricType: string;
+  metricValue: number;
+  sampleSize: number;
+  isSuppressed: boolean;
+}
+
+export interface AnalyticsJob {
+  id: string;
+  jobType: string;
+  status: string;
+  progress: number;
+  errorMessage?: string;
+  retryCount: number;
+  createdAt: string;
+}
+
+export interface NotificationPreference {
+  id: string;
+  userId: string;
+  category: string;
+  channel: string;
+  isEnabled: boolean;
+  quietHoursStart?: string;
+  quietHoursEnd?: string;
+}

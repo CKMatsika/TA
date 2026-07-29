@@ -365,6 +365,104 @@ Supports DeepSeek, OpenAI, Gemini, Anthropic, Groq, and mock mode. Configure via
 | `/parent` | ParentPortal | Child monitoring + AI guidance reports |
 | `/admin/ai` | AdminAIControl | Provider config, flags, moderation, usage limits |
 
+## Phase 11 — Learning Intelligence
+
+Phase 11 adds a comprehensive learning intelligence layer with event tracking, mastery scoring, explainable recommendations, weak topic detection, educational risk signals, intervention plans, student insights, parent reports, subject specialist analytics, admin learning outcomes, notification preferences, and background job management.
+
+All endpoints are prefixed with `/api/v1/learning-intelligence/`.
+
+### Learning Events
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/events` | Record a learning event |
+| GET | `/events` | List events with filters |
+| GET | `/events/stats` | Get event count breakdown |
+
+### Mastery Evidence & Decay
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/mastery/evidence` | Record mastery evidence |
+| GET | `/mastery` | Get all mastery snapshots |
+| GET | `/mastery/:objectiveId` | Get objective mastery |
+| POST | `/mastery/calculate/:objectiveId` | Recalculate mastery |
+| GET | `/mastery/decay-due` | List objectives due for decay review |
+| POST | `/mastery/check-decay` | Run decay check (admin) |
+
+### Explainable Recommendations
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/recommendations` | List recommendations |
+| POST | `/recommendations/generate` | Generate recommendations |
+| PATCH | `/recommendations/:id/status` | Update recommendation status |
+
+### Weak Topic Detection
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/weak-topics` | Detect and list weak topics |
+| GET | `/weak-topics/:topicId` | Get weak topic explanation |
+
+### Educational Risk Signals
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/risks` | List risk signals |
+| POST | `/risks/calculate` | Calculate risk signals |
+| POST | `/risks/:id/resolve` | Resolve a risk signal |
+
+### Intervention Plans
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/interventions` | List intervention plans |
+| GET | `/interventions/:id` | Get intervention plan |
+| POST | `/interventions` | Create intervention plan |
+| PATCH | `/interventions/:id/status` | Update plan status |
+| POST | `/interventions/:id/tasks` | Add intervention task |
+| PATCH | `/interventions/tasks/:taskId/status` | Update task status |
+| POST | `/interventions/:id/review` | Record plan review |
+| PATCH | `/interventions/:id/adjust-time` | Adjust daily minutes |
+
+### Student Learning Insights
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/insights` | Get latest insight |
+| GET | `/insights/history` | List insight history |
+| POST | `/insights/generate` | Generate new insight |
+
+### Parent Reports
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/parent-reports/:studentId` | List parent reports |
+| POST | `/parent-reports/:studentId/generate` | Generate parent report |
+| GET | `/parent-reports/detail/:reportId` | Get report detail |
+| POST | `/parent-reports/:reportId/regenerate` | Regenerate report |
+
+### Subject Specialist Insights
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/specialist-insights` | Get specialist insights |
+| GET | `/specialist-insights/subject/:subjectId` | Get subject insights |
+| GET | `/specialist-insights/objective/:objectiveId` | Get objective insights |
+
+### Admin Learning Outcomes
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/admin/metrics` | Compute admin metrics (admin) |
+| GET | `/admin/cohorts` | Get cohort metrics (admin) |
+| POST | `/admin/aggregate` | Compute cohort aggregation (admin) |
+
+### Notification Preferences
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/notification-preferences` | Get preferences |
+| PUT | `/notification-preferences/:category/:channel` | Update preference |
+| GET | `/notifications` | List notifications |
+
+### Background Jobs
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/jobs/pending` | List pending jobs (admin) |
+| GET | `/jobs/failed` | List failed jobs (admin) |
+| POST | `/jobs/:id/retry` | Retry failed job (admin) |
+
 ## Security
 
 - **Global auth enforcement**: All `/api/v1/*` endpoints require a valid JWT (Bearer token) except `/auth/*`, `/parent/register`, and `/parent/verify-email`. Applied at the Express middleware level in `src/app.ts`.

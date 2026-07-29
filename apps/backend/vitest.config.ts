@@ -6,6 +6,7 @@ export default defineConfig({
     environment: "node",
     setupFiles: [],
     testTimeout: 30000,
+    exclude: ["dist/**", "node_modules/**"],
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],

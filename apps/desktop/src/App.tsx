@@ -26,6 +26,11 @@ import KnowledgeMap from "./pages/KnowledgeMap";
 import Certificates from "./pages/Certificates";
 import Notifications from "./pages/Notifications";
 import MentorSessions from "./pages/MentorSessions";
+import LearningInsights from "./pages/LearningInsights";
+import ParentIntelligence from "./pages/ParentIntelligence";
+import SpecialistInsights from "./pages/SpecialistInsights";
+import AdminOutcomes from "./pages/AdminOutcomes";
+import NotificationPreferences from "./pages/NotificationPreferences";
 
 function AppContent() {
   const { user, loading } = useAuth();
@@ -63,6 +68,11 @@ function AppContent() {
           <Route path="/certificates" element={<Certificates />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/mentor-sessions" element={<MentorSessions />} />
+          <Route path="/learning-insights" element={<LearningInsights />} />
+          <Route path="/parent-intelligence" element={<ParentIntelligence />} />
+          <Route path="/specialist-insights" element={<SpecialistInsights />} />
+          <Route path="/admin-outcomes" element={<AdminOutcomes />} />
+          <Route path="/notification-preferences" element={<NotificationPreferences />} />
         </Routes>
       </main>
     </div>

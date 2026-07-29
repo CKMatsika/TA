@@ -64,6 +64,7 @@ const options: swaggerJsdoc.Options = {
       { name: "Competitions", description: "Student competitions" },
       { name: "Notifications", description: "Push/in-app notifications" },
       { name: "Health", description: "Health check endpoints" },
+      { name: "Learning Intelligence", description: "Event tracking, mastery, recommendations, risk signals, interventions, insights, reports & admin analytics" },
     ],
   },
   apis: ["./src/routes/**/*.ts", "./src/app.ts"],

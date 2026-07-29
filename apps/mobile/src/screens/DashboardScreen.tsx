@@ -81,6 +81,24 @@ export default function DashboardScreen({ navigation }: Props) {
         <Text style={styles.cardTitle}>AI Learning Coach</Text>
         <Text style={styles.cardMeta}>Study tips and guidance</Text>
       </Pressable>
+
+      <Pressable
+        style={styles.card}
+        onPress={() => navigation.navigate("StudentInsights")}
+      >
+        <Text style={styles.cardEyebrow}>INSIGHTS</Text>
+        <Text style={styles.cardTitle}>Student Insights</Text>
+        <Text style={styles.cardMeta}>Learning progress and recommendations</Text>
+      </Pressable>
+
+      <Pressable
+        style={styles.card}
+        onPress={() => navigation.navigate("ParentInsights")}
+      >
+        <Text style={styles.cardEyebrow}>INSIGHTS</Text>
+        <Text style={styles.cardTitle}>Parent Insights</Text>
+        <Text style={styles.cardMeta}>Monitor your child's learning journey</Text>
+      </Pressable>
     </ScrollView>
   );
 }

@@ -50,6 +50,7 @@ import aiAssistRouter from "./routes/ai/assist.js";
 import aiServicesModularRouter from "./routes/ai/services.js";
 import aiConfigRouter from "./routes/ai/config.js";
 import aiAdminRouter from "./routes/ai/admin/admin.js";
+import learningIntelligenceRouter from "./routes/learning-intelligence.js";
 
 const app = express();
 
@@ -131,6 +132,9 @@ app.use("/api/v1/content-studio", contentStudioRouter);
 
 // ── Adaptive Learning ─────────────────────────────────────────────────
 app.use("/api/v1/adaptive-learning", adaptiveLearningRouter);
+
+// ── Learning Intelligence ────────────────────────────────────────────
+app.use("/api/v1/learning-intelligence", learningIntelligenceRouter);
 
 // ── API documentation ─────────────────────────────────────────────────
 app.use("/api-docs", apiDocsRouter);

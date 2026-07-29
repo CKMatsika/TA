@@ -3611,3 +3611,378 @@ model CoachMessage {
 
   @@index([sessionId])
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PHASE 11 — LEARNING INTELLIGENCE
+// ═══════════════════════════════════════════════════════════════════════════
+
+// ── Learning Events ────────────────────────────────────────────────────
+
+model LearningEvent {
+  id               String    @id @default(uuid())
+  studentId        String
+  householdId      String?
+  curriculumId     String?
+  programmeId      String?
+  levelId          String?
+  subjectId        String?
+  unitId           String?
+  topicId          String?
+  lessonId         String?
+  objectiveId      String?
+  eventType        String
+  activityType     String?
+  timestamp        DateTime  @default(now())
+  durationSeconds  Int?
+  score            Float?
+  attemptNumber    Int?
+  difficulty       String?
+  source           String?   // "practice", "quiz", "lesson", "tutor", "revision"
+  deviceType       String?
+  networkMode      String?
+  idempotencyKey   String?   @unique
+  metadata         Json?     @default("{}")
+  isValidated      Boolean   @default(false)
+  isOfflineSync    Boolean   @default(false)
+  serverTimestamp  DateTime  @default(now())
+  createdAt        DateTime  @default(now())
+
+  @@index([studentId, eventType])
+  @@index([studentId, timestamp])
+  @@index([objectiveId])
+  @@index([idempotencyKey])
+}
+
+// ── Mastery Evidence ───────────────────────────────────────────────────
+
+model MasteryEvidence {
+  id                  String   @id @default(uuid())
+  studentId           String
+  objectiveId         String
+  evidenceType        String   // "official_assessment", "practice", "quiz", "revision", "ai_assisted", "self_reported"
+  score               Float?
+  maxScore            Float?
+  confidence          Float?
+  source              String?  // specific activity or reference
+  sourceId            String?  // question/attempt/quiz ID
+  isIndependent       Boolean  @default(true)
+  isCorrect           Boolean?
+  hintCount           Int?     @default(0)
+  attemptCount        Int?     @default(1)
+  timeSpentSeconds    Int?
+  recordedAt          DateTime @default(now())
+  algorithmVersion    String?  @default("1.0")
+  metadata            Json?    @default("{}")
+  createdAt           DateTime @default(now())
+
+  @@index([studentId, objectiveId])
+  @@index([objectiveId, evidenceType])
+  @@index([studentId, recordedAt])
+}
+
+// ── Mastery Snapshot ───────────────────────────────────────────────────
+
+model MasterySnapshot {
+  id                    String   @id @default(uuid())
+  studentId             String
+  objectiveId           String
+  currentState          String   // "NOT_STARTED", "INTRODUCED", "DEVELOPING", "APPROACHING_MASTERY", "MASTERED", "AT_RISK_OF_DECAY", "NEEDS_RETEACHING", "INSUFFICIENT_EVIDENCE"
+  previousState         String?
+  masteryScore          Float?   @default(0)
+  confidenceScore       Float?   @default(0)
+  evidenceCount         Int      @default(0)
+  independentEvidence   Int      @default(0)
+  aiAssistedEvidence    Int      @default(0)
+  officialEvidence      Int      @default(0)
+  practiceEvidence      Int      @default(0)
+  revisionEvidence      Int      @default(0)
+  lastDemonstratedAt    DateTime?
+  nextReviewAt          DateTime?
+  stateChangedAt        DateTime?
+  stateChangeReason     String?
+  calculatedAt          DateTime @default(now())
+  algorithmVersion      String   @default("1.0")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([studentId, objectiveId])
+  @@index([studentId, currentState])
+  @@index([studentId, nextReviewAt])
+  @@index([objectiveId, currentState])
+}
+
+// ── Explainable Recommendations ───────────────────────────────────────
+
+model ExplainableRecommendation {
+  id              String   @id @default(uuid())
+  studentId       String
+  recommendationType String
+  priority        String   @default("MEDIUM") // "LOW", "MEDIUM", "HIGH", "URGENT"
+  status          String   @default("GENERATED") // "GENERATED", "VIEWED", "ACCEPTED", "POSTPONED", "COMPLETED", "DISMISSED", "EXPIRED"
+  title           String
+  description     String?
+  evidenceSummary String?  // human-readable explanation
+  evidence        Json?    @default("[]") // structured evidence array
+  subjectId       String?
+  topicId         String?
+  objectiveId     String?
+  lessonId        String?
+  estimatedMinutes Int?
+  expectedOutcome String?
+  alternativeAction String?
+  reviewAt        DateTime?
+  acceptedAt      DateTime?
+  completedAt     DateTime?
+  dismissedAt     DateTime?
+  dismissedReason String?
+  helpfulRating   Int?
+  helpfulFeedback String?
+  outcomeScore    Float?   // later learning outcome improvement
+  source          String?  // "weak_topic", "mastery_decay", "intervention", "exam_prep", "engagement"
+  isActionable    Boolean  @default(true)
+  generatedAt     DateTime @default(now())
+  expiresAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([studentId, status])
+  @@index([studentId, priority])
+  @@index([studentId, generatedAt])
+  @@index([studentId, recommendationType])
+}
+
+// ── Educational Risk Signals ──────────────────────────────────────────
+
+model EducationalRiskSignal {
+  id                String    @id @default(uuid())
+  studentId         String
+  type              String    // "FALLING_BEHIND_PLAN", "MASTERY_DECAY", "REPEATED_TOPIC_DIFFICULTY", etc.
+  level             String    @default("LOW") // "INFORMATIONAL", "LOW", "MODERATE", "HIGH"
+  evidence          Json?     @default("[]")
+  subjectId         String?
+  topicId           String?
+  objectiveId       String?
+  dateRangeStart    DateTime?
+  dateRangeEnd      DateTime?
+  confidence        Float?    @default(0.5)
+  recommendedAction String?
+  generatedAt       DateTime  @default(now())
+  reviewAt          DateTime?
+  expiresAt         DateTime?
+  resolvedAt        DateTime?
+  resolutionReason  String?
+  isResolved        Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([studentId, type])
+  @@index([studentId, level])
+  @@index([studentId, isResolved])
+  @@index([studentId, expiresAt])
+}
+
+// ── Intervention Plans ────────────────────────────────────────────────
+
+model InterventionPlan {
+  id                    String            @id @default(uuid())
+  studentId             String
+  planType              String            // "WEAK_TOPIC_RECOVERY", "PREREQUISITE_RECOVERY", etc.
+  objective             String
+  evidence              Json?             @default("[]")
+  status                String            @default("PROPOSED") // "PROPOSED", "AWAITING_PARENT_APPROVAL", "APPROVED", "ACTIVE", "PAUSED", "COMPLETED", "DISMISSED", "EXPIRED"
+  startDate             DateTime?
+  reviewDate            DateTime?
+  expectedCompletionDate DateTime?
+  estimatedDailyMinutes Int?
+  expectedOutcome       String?
+  parentApprovalStatus  String?           // "PENDING", "APPROVED", "DECLINED", "POSTPONED"
+  parentApprovedAt      DateTime?
+  parentDeclinedReason  String?
+  studentFeedback       String?
+  progressPercentage    Float?            @default(0)
+  adjustmentHistory     Json?             @default("[]")
+  createdBy             String?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  tasks                 InterventionTask[]
+  reviews               InterventionReview[]
+
+  @@index([studentId, status])
+  @@index([studentId, planType])
+  @@index([parentApprovalStatus])
+}
+
+model InterventionTask {
+  id                String          @id @default(uuid())
+  planId            String
+  plan              InterventionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  taskType          String          // "lesson", "quiz", "practice", "flashcard_review", "tutor_session", "revision"
+  order             Int
+  subjectId         String?
+  topicId           String?
+  lessonId          String?
+  estimatedDuration Int?
+  status            String          @default("PENDING") // "PENDING", "IN_PROGRESS", "COMPLETED", "SKIPPED", "EXPIRED"
+  completionEvidence Json?           @default("{}")
+  dueDate           DateTime?
+  attemptCount      Int             @default(0)
+  startedAt         DateTime?
+  completedAt       DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([planId, order])
+  @@index([planId, status])
+}
+
+model InterventionReview {
+  id              String          @id @default(uuid())
+  planId          String
+  plan            InterventionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  reviewType      String          // "parent", "system", "specialist"
+  reviewerId      String?
+  progress        Float?
+  notes           String?
+  adjustment      Json?           @default("{}")
+  nextReviewDate  DateTime?
+  createdAt       DateTime        @default(now())
+
+  @@index([planId])
+}
+
+// ── Parent Learning Reports ──────────────────────────────────────────
+
+model ParentLearningReport {
+  id              String    @id @default(uuid())
+  householdId     String
+  studentId       String
+  reportType      String    // "WEEKLY_SUMMARY", "MONTHLY_PROGRESS", "SUBJECT_PROGRESS", "REVISION_PROGRESS", "EXAM_READINESS", "ACHIEVEMENT_REPORT", "INTERVENTION_HISTORY"
+  periodStart     DateTime
+  periodEnd       DateTime
+  content         Json?     @default("{}")
+  summary         String?
+  strengths       Json?     @default("[]")
+  supportPriorities Json?   @default("[]")
+  parentActions   Json?     @default("[]")
+  isDownloaded    Boolean   @default(false)
+  downloadCount   Int       @default(0)
+  expiresAt       DateTime?
+  generatedAt     DateTime  @default(now())
+  createdAt       DateTime  @default(now())
+
+  @@index([householdId, studentId])
+  @@index([householdId, reportType])
+  @@index([studentId, periodStart, periodEnd])
+}
+
+// ── Learning Insight Snapshots ────────────────────────────────────────
+
+model LearningInsightSnapshot {
+  id                String   @id @default(uuid())
+  studentId         String
+  snapshotDate      DateTime @default(now())
+  periodStart       DateTime
+  periodEnd         DateTime
+  weeklyProgress    Json?    @default("{}")
+  improvedTopics    Json?    @default("[]")
+  currentStrengths  Json?    @default("[]")
+  priorityAreas     Json?    @default("[]")
+  masteryProgress   Json?    @default("[]")
+  revisionDue       Int      @default(0)
+  acceptedRecommendations Int @default(0)
+  interventionTasks Int      @default(0)
+  studyConsistency  Float?
+  achievements      Json?    @default("[]")
+  examPrepStatus    String?
+  nextBestAction    Json?    @default("{}")
+  createdAt         DateTime @default(now())
+
+  @@index([studentId, snapshotDate])
+  @@index([studentId, periodStart, periodEnd])
+}
+
+// ── Cohort Analytics ──────────────────────────────────────────────────
+
+model CohortMetric {
+  id              String   @id @default(uuid())
+  dimension       String   // "curriculum", "programme", "level", "subject", "province", "city", "school"
+  dimensionValue  String
+  periodStart     DateTime
+  periodEnd       DateTime
+  metricType      String   // "active_learners", "retention", "study_consistency", "mastery_rate", etc.
+  metricValue     Float
+  sampleSize      Int      @default(0)
+  confidence      Float?
+  isSuppressed    Boolean  @default(false)
+  calculatedAt    DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  @@index([dimension, dimensionValue, periodStart, periodEnd])
+  @@index([metricType, periodStart, periodEnd])
+  @@index([dimension, metricType])
+}
+
+// ── Analytics Background Jobs ────────────────────────────────────────
+
+model AnalyticsJob {
+  id              String   @id @default(uuid())
+  jobType         String   // "event_processing", "mastery_recalculation", "decay_check", "recommendation_generation", "weak_topic_detection", "risk_recalculation", "intervention_review", "weekly_summary", "monthly_report", "cohort_aggregation", "notification_delivery"
+  status          String   @default("PENDING") // "PENDING", "RUNNING", "COMPLETED", "FAILED", "RETRYING"
+  progress        Float?   @default(0)
+  totalItems      Int?     @default(0)
+  processedItems  Int?     @default(0)
+  failedItems     Int?     @default(0)
+  errorMessage    String?
+  correlationId   String?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  retryCount      Int      @default(0)
+  maxRetries      Int      @default(3)
+  scheduledAt     DateTime?
+  metadata        Json?    @default("{}")
+  createdBy       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([jobType, status])
+  @@index([status, scheduledAt])
+  @@index([correlationId])
+}
+
+// ── Report Delivery ──────────────────────────────────────────────────
+
+model ReportDelivery {
+  id              String   @id @default(uuid())
+  reportId        String
+  channel         String   // "in_app", "email", "sms"
+  status          String   @default("PENDING") // "PENDING", "SENT", "DELIVERED", "FAILED", "READ"
+  recipientEmail  String?
+  recipientPhone  String?
+  sentAt          DateTime?
+  deliveredAt     DateTime?
+  failedAt        DateTime?
+  failureReason   String?
+  retryCount      Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  @@index([reportId])
+  @@index([channel, status])
+}
+
+// ── Notification Preferences ─────────────────────────────────────────
+
+model NotificationPreference {
+  id              String   @id @default(uuid())
+  userId          String
+  category        String   // "parent_weekly", "parent_weak_topic", "parent_intervention", "parent_inactivity", "student_revision", "student_priority", "student_achievement", "student_recommendation", "admin_job_failure", "admin_privacy"
+  channel         String   @default("in_app") // "in_app", "email", "sms"
+  isEnabled       Boolean  @default(true)
+  quietHoursStart String?  // "HH:mm" format
+  quietHoursEnd   String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([userId, category, channel])
+  @@index([userId])
+}

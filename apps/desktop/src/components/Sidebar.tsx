@@ -29,6 +29,11 @@ const links = [
   { to: "/certificates", label: "Certificates", mark: "22" },
   { to: "/notifications", label: "Notifications", mark: "23" },
   { to: "/mentor-sessions", label: "Mentor Sessions", mark: "24" },
+  { to: "/learning-insights", label: "Learning Insights", mark: "25" },
+  { to: "/parent-intelligence", label: "Parent Intel", mark: "26" },
+  { to: "/specialist-insights", label: "Specialist Insights", mark: "27" },
+  { to: "/admin-outcomes", label: "Admin Outcomes", mark: "28" },
+  { to: "/notification-preferences", label: "Notif. Prefs", mark: "29" },
 ];
 
 export default function Sidebar() {

@@ -9,6 +9,8 @@ import HomeworkScreen from "./src/screens/HomeworkScreen";
 import ParentGuidanceScreen from "./src/screens/ParentGuidanceScreen";
 import AdaptiveScreen from "./src/screens/AdaptiveScreen";
 import CoachScreen from "./src/screens/CoachScreen";
+import StudentInsightsScreen from "./src/screens/StudentInsightsScreen";
+import ParentInsightsScreen from "./src/screens/ParentInsightsScreen";
 
 export type RootStackParamList = {
   Dashboard: undefined;
@@ -20,6 +22,8 @@ export type RootStackParamList = {
   ParentGuidance: undefined;
   Adaptive: undefined;
   Coach: undefined;
+  StudentInsights: undefined;
+  ParentInsights: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -79,6 +83,16 @@ export default function App() {
           name="Coach"
           component={CoachScreen}
           options={{ title: "AI Coach" }}
+        />
+        <Stack.Screen
+          name="StudentInsights"
+          component={StudentInsightsScreen}
+          options={{ title: "Student Insights" }}
+        />
+        <Stack.Screen
+          name="ParentInsights"
+          component={ParentInsightsScreen}
+          options={{ title: "Parent Insights" }}
         />
       </Stack.Navigator>
     </NavigationContainer>
