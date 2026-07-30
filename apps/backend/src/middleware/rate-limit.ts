@@ -8,6 +8,7 @@ const createLimiter = (windowMs: number, max: number, message?: string) =>
     max,
     standardHeaders: true,
     legacyHeaders: false,
+    validate: false,
     message: { error: message ?? "Too many requests, please try again later" },
     keyGenerator: (req) => {
       const auth = (req as AuthenticatedRequest).user;

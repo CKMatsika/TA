@@ -38,6 +38,7 @@ export async function register(params: {
   password: string;
   role?: string;
   school?: string;
+  tenantSlug?: string;
 }) {
   const existing = await prisma.teacher.findUnique({ where: { email: params.email } });
   if (existing) throw new Error("Email already registered");
@@ -53,6 +54,21 @@ export async function register(params: {
     },
   });
 
+  let tenant: { id: string; slug: string; name: string } | null = null;
+  try {
+    if (params.tenantSlug) {
+      const t = await prisma.tenant.findUnique({ where: { organizationSlug: params.tenantSlug } });
+      if (t && t.status === "ACTIVE") {
+        await prisma.tenantMembership.upsert({
+          where: { tenantId_userId: { tenantId: t.id, userId: user.id } },
+          update: {},
+          create: { tenantId: t.id, userId: user.id, role: user.role === "SUPER_ADMIN" || user.role === "PLATFORM_ADMIN" ? "PLATFORM_ADMIN" : "TENANT_ADMIN" },
+        });
+        tenant = { id: t.id, slug: t.organizationSlug, name: t.organizationName };
+      }
+    }
+  } catch { /* tenant table may not exist yet */ }
+
   const accessToken = generateAccessToken({ id: user.id, name: user.name, email: user.email, role: user.role, school: user.school });
   const refreshToken = generateRefreshToken();
 
@@ -64,7 +80,7 @@ export async function register(params: {
     },
   });
 
-  return { user: { id: user.id, name: user.name, email: user.email, role: user.role, school: user.school }, accessToken, refreshToken };
+  return { user: { id: user.id, name: user.name, email: user.email, role: user.role, school: user.school }, accessToken, refreshToken, tenant };
 }
 
 export async function login(params: { email: string; password: string; userAgent?: string; ipAddress?: string }) {
@@ -90,7 +106,16 @@ export async function login(params: { email: string; password: string; userAgent
     },
   });
 
-  return { user: authUser, accessToken, refreshToken };
+  let tenant: { id: string; slug: string; name: string } | null = null;
+  try {
+    const membership = await prisma.tenantMembership.findFirst({
+      where: { userId: user.id, isActive: true },
+      include: { tenant: { select: { id: true, organizationSlug: true, organizationName: true } } },
+    });
+    if (membership) tenant = { id: membership.tenant.id, slug: membership.tenant.organizationSlug, name: membership.tenant.organizationName };
+  } catch { /* tenant table may not exist yet */ }
+
+  return { user: authUser, accessToken, refreshToken, tenant };
 }
 
 export async function refresh(refreshToken: string) {

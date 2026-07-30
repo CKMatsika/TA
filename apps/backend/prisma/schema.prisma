@@ -50,6 +50,13 @@ enum UserRole {
   PARENT_GUARDIAN
   STUDENT
   SUPPORT_ADMIN
+  COUNTRY_ADMIN
+  TENANT_ADMIN
+  CURRICULUM_AUTHORITY_ADMIN
+  DATA_ANALYST
+  INTEGRATION_MANAGER
+  TRANSLATOR
+  LANGUAGE_REVIEWER
 }
 
 model SchoolClass {
@@ -1201,12 +1208,16 @@ model Household {
   name                  String?
   country               String                  @default("Zimbabwe")
   language              String                  @default("en")
+  geographicAreaId      String?
+  geographicArea        GeographicArea?         @relation(fields: [geographicAreaId], references: [id])
   createdAt             DateTime                @default(now())
   updatedAt             DateTime                @updatedAt
   parents               ParentGuardianProfile[]
   children              StudentProfile[]
   parentGuidanceReports ParentGuidanceReport[]
   subscriptions         Subscription[]
+
+  @@index([geographicAreaId])
 }
 
 model ParentGuardianProfile {
@@ -1281,6 +1292,10 @@ model StudentProfile {
   language                  String                     @default("en")
   avatarUrl                 String?
   username                  String                     @unique
+  schoolId                  String?
+  school                    SchoolDirectory?           @relation(fields: [schoolId], references: [id])
+  geographicAreaId          String?
+  geographicArea            GeographicArea?            @relation(fields: [geographicAreaId], references: [id])
   createdAt                 DateTime                   @default(now())
   updatedAt                 DateTime                   @updatedAt
   parents                   ParentChildRelationship[]
@@ -1288,6 +1303,9 @@ model StudentProfile {
   credentials               StudentCredential[]
   enrolledSubjects          StudentSubjectEnrolment[]
   lessonProgress            LessonProgression[]
+
+  @@index([schoolId])
+  @@index([geographicAreaId])
   quizAttempts              QuizAttempt[]
   flashcardReviews          FlashcardReview[]
   resourceViews             ResourceView[]
@@ -1433,6 +1451,8 @@ model SchoolDirectory {
   district           District?                @relation(fields: [districtId], references: [id])
   cityId             String?
   city               City?                    @relation(fields: [cityId], references: [id])
+  geographicAreaId   String?
+  geographicArea     GeographicArea?          @relation(fields: [geographicAreaId], references: [id])
   verificationStatus SchoolVerificationStatus @default(PENDING)
   isActive           Boolean                  @default(true)
   isPublic           Boolean                  @default(true)
@@ -1442,6 +1462,9 @@ model SchoolDirectory {
   updatedAt          DateTime                 @updatedAt
   academicProfiles   ChildAcademicProfile[]
   competitions       Competition[]
+  students           StudentProfile[]
+
+  @@index([geographicAreaId])
 }
 
 enum SchoolVerificationStatus {
@@ -1468,14 +1491,22 @@ model PendingSchoolSubmission {
 // ── Curriculum Realignment ─────────────────────────────────────────────
 
 model CurriculumAuthority {
-  id                    String                 @id @default(uuid())
-  name                  String                 @unique
-  code                  String                 @unique
+  id                    String                       @id @default(uuid())
+  name                  String                       @unique
+  code                  String                       @unique
   description           String?
+  countryCode           String?
+  country               CountryConfiguration?        @relation(fields: [countryCode], references: [countryCode])
+  authorityType         CurriculumAuthorityType?
+  isActive              Boolean                      @default(true)
   curricula             CurriculumFramework[]
   programmes            CurriculumProgramme[]
   childAcademicProfiles ChildAcademicProfile[]
   lessons               CurriculumLesson[]
+  curriculumMappings    CurriculumObjectiveMapping[] @relation("SourceAuthority")
+  targetMappings        CurriculumObjectiveMapping[] @relation("TargetAuthority")
+
+  @@index([countryCode])
 }
 
 model CurriculumFramework {
@@ -3985,4 +4016,680 @@ model NotificationPreference {
 
   @@unique([userId, category, channel])
   @@index([userId])
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// PHASE 12 — MULTI-COUNTRY, MULTI-TENANT & ENTERPRISE SCALE
+// ══════════════════════════════════════════════════════════════════════════
+
+enum TenantType {
+  GOVERNMENT_MINISTRY
+  EXAMINATION_AUTHORITY
+  NGO
+  EDUCATION_FOUNDATION
+  MOBILE_NETWORK_OPERATOR
+  PUBLISHER
+  DONOR_PROGRAMME
+  PRIVATE_EDUCATION_PROVIDER
+  DISTRICT_PROGRAMME
+  NATIONAL_DEPLOYMENT
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+  DISABLED
+  PENDING_SETUP
+}
+
+enum GeographicAreaType {
+  COUNTRY
+  PROVINCE
+  STATE
+  REGION
+  DISTRICT
+  COUNTY
+  MUNICIPALITY
+  CONSTITUENCY
+  CITY
+  TOWN
+  WARD
+}
+
+enum CurriculumAuthorityType {
+  NATIONAL
+  EXAMINATION_BOARD
+  INTERNATIONAL
+  STATE
+  REGIONAL
+}
+
+enum TranslationStatus {
+  DRAFT
+  IN_PROGRESS
+  TRANSLATOR_REVIEW
+  LANGUAGE_REVIEW
+  SUBJECT_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum TranslationQualityStatus {
+  PENDING
+  PASSED
+  FAILED
+  OUTDATED
+}
+
+enum CurriculumMappingType {
+  EQUIVALENT
+  PARTIALLY_EQUIVALENT
+  PREREQUISITE
+  BROADER
+  NARROWER
+  NO_DIRECT_EQUIVALENT
+}
+
+enum WebhookEventType {
+  LEARNER_CREATED
+  LEARNER_UPDATED
+  SUBSCRIPTION_ACTIVATED
+  SUBSCRIPTION_EXPIRED
+  LESSON_PUBLISHED
+  COMPETITION_COMPLETED
+  CERTIFICATE_ISSUED
+  REPORT_READY
+  INTERVENTION_CREATED
+  PAYMENT_COMPLETED
+  PAYMENT_FAILED
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  DELIVERED
+  FAILED
+  RETRYING
+  EXPIRED
+}
+
+enum VoucherStatus {
+  ACTIVE
+  REDEEMED
+  EXPIRED
+  REVOKED
+  DISABLED
+}
+
+enum ConsentType {
+  TERMS_OF_SERVICE
+  PRIVACY_NOTICE
+  PARENTAL_CONSENT
+  CHILD_SAFETY
+  AI_USE_DISCLOSURE
+  ANALYTICS_CONSENT
+  MARKETING_CONSENT
+  RESEARCH_CONSENT
+  ENTERPRISE_PROGRAMME_CONSENT
+}
+
+enum ConsentStatus {
+  ACCEPTED
+  WITHDRAWN
+  PENDING
+  EXPIRED
+}
+
+enum SupportSessionStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
+
+enum DataExportJobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  EXPIRED
+}
+
+enum DataImportJobStatus {
+  PENDING
+  VALIDATING
+  PROCESSING
+  COMPLETED
+  FAILED
+  ROLLED_BACK
+}
+
+// ── Country Configuration ───────────────────────────────────────────
+
+model CountryConfiguration {
+  id                    String   @id @default(uuid())
+  countryCode           String   @unique
+  countryName           String
+  defaultLanguage       String   @default("en")
+  supportedLanguages    String[] // ["en", "sn", "nd"]
+  timezone              String   @default("Africa/Harare")
+  currency              String   @default("USD")
+  currencySymbol        String   @default("$")
+  academicYearStart     String?  // "MM-DD" format
+  academicYearEnd       String?  // "MM-DD" format
+  termCount             Int      @default(3)
+  privacyRequirements   String?  // JSON describing privacy rules
+  contentReleaseRules   String?  // JSON describing content release rules
+  featureAvailability   String?  // JSON: feature flags for country
+  legalNotices          String?  // JSON: legal notice texts
+  supportEmail          String?
+  isActive              Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  geographicAreas       GeographicArea[]
+  curriculumAuthorities CurriculumAuthority[]
+  tenants               Tenant[]
+}
+
+// ── Generic Geographic Area ─────────────────────────────────────────
+
+model GeographicArea {
+  id                String             @id @default(uuid())
+  countryCode       String
+  country           CountryConfiguration @relation(fields: [countryCode], references: [countryCode])
+  type              GeographicAreaType
+  parentId          String?
+  parent            GeographicArea?    @relation("AreaHierarchy", fields: [parentId], references: [id])
+  children          GeographicArea[]   @relation("AreaHierarchy")
+  code              String
+  officialName      String
+  altName           String?
+  isActive          Boolean            @default(true)
+  sortOrder         Int                @default(0)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  households        Household[]
+  schools           SchoolDirectory[]
+  students          StudentProfile[]
+
+  @@unique([countryCode, code])
+  @@index([parentId])
+  @@index([type])
+}
+
+// ── Tenant Model ───────────────────────────────────────────────────
+
+model Tenant {
+  id                    String                @id @default(uuid())
+  tenantType            TenantType
+  countryCode           String
+  country               CountryConfiguration  @relation(fields: [countryCode], references: [countryCode])
+  organizationName      String
+  organizationSlug      String                @unique
+  status                TenantStatus          @default(PENDING_SETUP)
+  isActive              Boolean               @default(true)
+  contactEmail          String?
+  contactPhone          String?
+  userLimit             Int?
+  storageLimitBytes     BigInt?
+  aiBudgetCents         Int?
+  dataRetentionDays     Int                   @default(365)
+  featureFlags          String?               @default("{}") // JSON
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+  memberships           TenantMembership[]
+  branding              TenantBranding?
+  entitlements          TenantEntitlement[]
+  partnerClients        PartnerApiClient[]
+  webhookEndpoints      WebhookEndpoint[]
+  sponsoredProgrammes   SponsoredProgramme[]
+  vouchers              AccessVoucher[]
+  integrations          IntegrationConfiguration[]
+  dataExports           DataExportJob[]
+  dataImports           DataImportJob[]
+  consentPolicies       PolicyDocument[]
+  auditEntries          TenantAuditLog[]
+  supportSessions       SupportAccessSession[]
+
+  @@index([countryCode])
+  @@index([status])
+}
+
+model TenantMembership {
+  id        String   @id @default(uuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId    String
+  role      String   @default("TENANT_ADMIN") // "PLATFORM_ADMIN", "COUNTRY_ADMIN", "TENANT_ADMIN", "DATA_ANALYST", "SUPPORT_AGENT"
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([tenantId, userId])
+  @@index([userId])
+}
+
+model TenantBranding {
+  id              String  @id @default(uuid())
+  tenantId        String  @unique
+  tenant          Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  logoUrl         String?
+  accentColor     String? @default("#16231F")
+  loginMessage    String?
+  supportContact  String?
+  footerText      String?
+  emailSenderName String?
+  reportHeader    String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model TenantEntitlement {
+  id            String  @id @default(uuid())
+  tenantId      String
+  tenant        Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  feature       String  // "ai_tutor", "ocr", "audio", "uploads", "storage", "offline", "analytics", "multilingual", "competitions", "certificates"
+  isEnabled     Boolean @default(false)
+  quota         Int?    // Max usage count, null for unlimited
+  quotaPeriod   String? // "day", "week", "month", "year"
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([tenantId, feature])
+}
+
+// ── Integration Configuration ──────────────────────────────────────
+
+model IntegrationConfiguration {
+  id            String   @id @default(uuid())
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  providerType  String   // "payments", "sms", "email", "identity", "ai", "ocr", "audio", "video", "storage"
+  providerName  String
+  countryCode   String
+  isEnabled     Boolean  @default(false)
+  configJson    String   @default("{}") // Provider-specific config (no secrets)
+  secretRef     String?  // Reference to secret storage
+  rateLimit     Int?
+  testMode      Boolean  @default(true)
+  healthStatus  String   @default("UNKNOWN") // "UNKNOWN", "HEALTHY", "DEGRADED", "DOWN"
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([tenantId, providerType])
+}
+
+// ── Partner API ────────────────────────────────────────────────────
+
+model PartnerApiClient {
+  id            String   @id @default(uuid())
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name          String
+  description   String?
+  scopes        String   @default("[]") // JSON array of permission scopes
+  isActive      Boolean  @default(true)
+  ipRestrictions String? // JSON array of allowed CIDRs
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  keys          PartnerApiKey[]
+
+  @@index([tenantId])
+}
+
+model PartnerApiKey {
+  id            String          @id @default(uuid())
+  clientId      String
+  client        PartnerApiClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  keyPrefix     String          // First 8 chars of key for identification
+  keyHash       String          // Hashed full key
+  keyLastChars  String          // Last 4 chars for display
+  expiresAt     DateTime?
+  revokedAt     DateTime?
+  revokedReason String?
+  lastUsedAt    DateTime?
+  createdAt     DateTime        @default(now())
+
+  @@index([clientId])
+  @@index([keyHash])
+}
+
+// ── Webhooks ───────────────────────────────────────────────────────
+
+model WebhookEndpoint {
+  id            String             @id @default(uuid())
+  tenantId      String
+  tenant        Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  url           String
+  secret        String             // HMAC secret for payload signing
+  events        String             @default("[]") // JSON array of WebhookEventType
+  isActive      Boolean            @default(true)
+  description   String?
+  maxRetries    Int                @default(3)
+  timeoutMs     Int                @default(5000)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  deliveries    WebhookDelivery[]
+
+  @@index([tenantId])
+}
+
+model WebhookDelivery {
+  id            String               @id @default(uuid())
+  endpointId    String
+  endpoint      WebhookEndpoint      @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  eventType     String
+  eventId       String               // Idempotency key
+  payload       String
+  status        WebhookDeliveryStatus @default(PENDING)
+  statusCode    Int?
+  responseBody  String?
+  attemptCount  Int                  @default(0)
+  nextRetryAt   DateTime?
+  deliveredAt   DateTime?
+  failedAt      DateTime?
+  createdAt     DateTime             @default(now())
+
+  @@unique([endpointId, eventId])
+  @@index([status, nextRetryAt])
+}
+
+// ── Sponsored Access & Vouchers ────────────────────────────────────
+
+model SponsoredProgramme {
+  id            String   @id @default(uuid())
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name          String
+  description   String?
+  countryCode   String
+  maxLearners   Int?
+  startDate     DateTime?
+  endDate       DateTime?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  vouchers      AccessVoucher[]
+
+  @@index([tenantId])
+}
+
+model AccessVoucher {
+  id              String              @id @default(uuid())
+  programmeId     String?
+  programme       SponsoredProgramme? @relation(fields: [programmeId], references: [id])
+  tenantId        String
+  tenant          Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  codeHash        String              @unique // Hashed voucher code
+  codePrefix      String              // First 8 chars
+  status          VoucherStatus       @default(ACTIVE)
+  maxRedemptions  Int                 @default(1)
+  householdLimit  Int?                // Max per household
+  learnerLimit    Int?                // Max per learner
+  startDate       DateTime?
+  expiryDate      DateTime?
+  campaign        String?
+  sponsorRef      String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  redemptions     VoucherRedemption[]
+
+  @@index([tenantId])
+  @@index([status, expiryDate])
+}
+
+model VoucherRedemption {
+  id            String      @id @default(uuid())
+  voucherId     String
+  voucher       AccessVoucher @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  householdId   String
+  redeemedBy    String
+  redeemedAt    DateTime    @default(now())
+  ipAddress     String?
+  userAgent     String?
+  idempotencyKey String?    @unique
+
+  @@index([voucherId])
+  @@index([householdId])
+}
+
+// ── Curriculum Mapping ─────────────────────────────────────────────
+
+model CurriculumObjectiveMapping {
+  id                  String              @id @default(uuid())
+  sourceAuthorityId   String
+  sourceAuthority     CurriculumAuthority @relation("SourceAuthority", fields: [sourceAuthorityId], references: [id])
+  sourceObjectiveId   String
+  targetAuthorityId   String
+  targetAuthority     CurriculumAuthority @relation("TargetAuthority", fields: [targetAuthorityId], references: [id])
+  targetObjectiveId   String
+  mappingType         CurriculumMappingType
+  confidence          Float               @default(0.5)
+  notes               String?
+  reviewerId          String?
+  approvalStatus      String              @default("PENDING")
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  @@unique([sourceAuthorityId, sourceObjectiveId, targetAuthorityId, targetObjectiveId])
+  @@index([targetAuthorityId, targetObjectiveId])
+}
+
+// ── Learner Curriculum Transfer ────────────────────────────────────
+
+model LearnerCurriculumTransfer {
+  id                String   @id @default(uuid())
+  studentId         String
+  sourceAuthorityId String
+  sourceLevelId     String
+  targetAuthorityId String
+  targetLevelId     String
+  reason            String?
+  previousProgress  String   @default("{}") // JSON: preserved mastery snapshots
+  transitionPlan    String   @default("{}") // JSON: identified gaps and plan
+  status            String   @default("PENDING") // "PENDING", "IN_REVIEW", "APPROVED", "REJECTED"
+  parentReviewedAt  DateTime?
+  adminReviewedAt   DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([studentId])
+}
+
+// ── Translation Workflow ───────────────────────────────────────────
+
+model Translation {
+  id                 String               @id @default(uuid())
+  sourceLessonId     String               // Reference to CurriculumLesson
+  sourceLocale       String               @default("en")
+  targetLocale       String               // "sn", "nd", etc.
+  status             TranslationStatus    @default(DRAFT)
+  contentJson        String               @default("{}") // Translated content
+  aiDraftJson        String?              @default("{}") // AI-assisted draft
+  qualityStatus      TranslationQualityStatus @default(PENDING)
+  qualityChecks      String?              @default("[]") // JSON array of check results
+  sourceVersion      Int                  @default(1)
+  translatedVersion  Int                  @default(1)
+  translatorId       String?
+  languageReviewerId String?
+  subjectReviewerId  String?
+  publisherId        String?
+  isOutdated         Boolean              @default(false)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  publishedAt        DateTime?
+  versions           TranslationVersion[]
+
+  @@unique([sourceLessonId, targetLocale])
+  @@index([status])
+  @@index([targetLocale])
+}
+
+model TranslationVersion {
+  id            String      @id @default(uuid())
+  translationId String
+  translation   Translation @relation(fields: [translationId], references: [id], onDelete: Cascade)
+  version       Int
+  contentJson   String      @default("{}")
+  changeNotes   String?
+  createdById   String
+  createdAt     DateTime    @default(now())
+
+  @@unique([translationId, version])
+}
+
+model TranslationAssignment {
+  id              String   @id @default(uuid())
+  translationId   String
+  assigneeId      String
+  role            String   // "TRANSLATOR", "LANGUAGE_REVIEWER", "SUBJECT_REVIEWER"
+  status          String   @default("PENDING") // "PENDING", "ACCEPTED", "COMPLETED"
+  dueAt           DateTime?
+  completedAt     DateTime?
+  createdAt       DateTime @default(now())
+
+  @@index([assigneeId, status])
+}
+
+// ── Terminology Glossary ───────────────────────────────────────────
+
+model TerminologyEntry {
+  id              String   @id @default(uuid())
+  term            String
+  language        String
+  countryCode     String
+  curriculumCode  String?
+  subjectCode     String?
+  approvedTranslation String
+  definition      String?
+  usageNote       String?
+  prohibitedTerms String?  @default("[]") // JSON array
+  reviewerId      String?
+  version         Int      @default(1)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([term, language, countryCode, curriculumCode])
+  @@index([term, language])
+  @@index([countryCode])
+}
+
+// ── Policy & Consent ───────────────────────────────────────────────
+
+model PolicyDocument {
+  id            String        @id @default(uuid())
+  tenantId      String?
+  tenant        Tenant?       @relation(fields: [tenantId], references: [id])
+  consentType   ConsentType
+  version       Int
+  title         String
+  content       String        // Markdown or HTML content
+  language      String        @default("en")
+  effectiveDate DateTime
+  isActive      Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  acceptances   PolicyAcceptance[]
+
+  @@unique([tenantId, consentType, version, language])
+  @@index([consentType, isActive])
+}
+
+model PolicyAcceptance {
+  id            String         @id @default(uuid())
+  policyId      String
+  policy        PolicyDocument @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  userId        String
+  status        ConsentStatus  @default(ACCEPTED)
+  acceptedAt    DateTime       @default(now())
+  withdrawnAt   DateTime?
+  ipAddress     String?
+  userAgent     String?
+  source        String         @default("web") // "web", "mobile", "api"
+
+  @@unique([policyId, userId])
+  @@index([userId])
+}
+
+// ── Support Access Sessions ────────────────────────────────────────
+
+model SupportAccessSession {
+  id            String               @id @default(uuid())
+  tenantId      String
+  tenant        Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  grantedById   String
+  grantedToId   String               // Support agent user ID
+  reason        String
+  scope         String               @default("read") // "read", "write", "full"
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  revokedReason String?
+  createdAt     DateTime              @default(now())
+
+  @@index([tenantId])
+  @@index([expiresAt])
+}
+
+// ── Tenant Audit Log ───────────────────────────────────────────────
+
+model TenantAuditLog {
+  id          String   @id @default(uuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  clientId    String?  // PartnerApiClient if via API
+  userId      String?
+  action      String   // e.g. "tenant.created", "api_key.created", "webhook.updated"
+  resource    String?  // e.g. "PartnerApiKey:abc123"
+  details     String?  @default("{}") // JSON details
+  ipAddress   String?
+  severity    String   @default("info") // "info", "warning", "error", "critical"
+  createdAt   DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([action])
+  @@index([userId])
+}
+
+// ── Data Export Jobs ───────────────────────────────────────────────
+
+model DataExportJob {
+  id            String              @id @default(uuid())
+  tenantId      String
+  tenant        Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  requestedBy   String
+  exportType    String              // "household", "student", "analytics", "audit", "content"
+  format        String              @default("json") // "json", "csv", "xlsx"
+  filters       String              @default("{}") // JSON filter criteria
+  status        DataExportJobStatus @default(PENDING)
+  fileUrl       String?             // Signed download URL
+  fileSize      Int?
+  expiresAt     DateTime?
+  errorMessage  String?
+  createdAt     DateTime            @default(now())
+  completedAt   DateTime?
+
+  @@index([tenantId, status])
+}
+
+// ── Data Import Jobs ───────────────────────────────────────────────
+
+model DataImportJob {
+  id            String              @id @default(uuid())
+  tenantId      String
+  tenant        Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  requestedBy   String
+  importType    String              // "users", "learners", "countries", "geography", "curricula", "glossary", "translations"
+  fileName      String
+  fileSize      Int
+  rowCount      Int?
+  successCount  Int?
+  errorCount    Int?
+  errors        String?             @default("[]") // JSON array of row-level errors
+  status        DataImportJobStatus @default(PENDING)
+  dryRun        Boolean             @default(false)
+  errorMessage  String?
+  createdAt     DateTime            @default(now())
+  completedAt   DateTime?
+
+  @@index([tenantId, status])
 }

@@ -6,14 +6,14 @@ const router = Router();
 
 router.post("/register", async (req, res) => {
   try {
-    const { name, email, password, role, school } = req.body;
+    const { name, email, password, role, school, tenantSlug } = req.body;
     if (!name || !email || !password) {
       return res.status(400).json({ error: "Name, email, and password are required" });
     }
     if (password.length < 6) {
       return res.status(400).json({ error: "Password must be at least 6 characters" });
     }
-    const result = await authService.register({ name, email, password, role, school });
+    const result = await authService.register({ name, email, password, role, school, tenantSlug });
     res.status(201).json(result);
   } catch (err) {
     const message = (err as Error).message;

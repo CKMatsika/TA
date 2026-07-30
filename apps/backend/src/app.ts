@@ -51,6 +51,15 @@ import aiServicesModularRouter from "./routes/ai/services.js";
 import aiConfigRouter from "./routes/ai/config.js";
 import aiAdminRouter from "./routes/ai/admin/admin.js";
 import learningIntelligenceRouter from "./routes/learning-intelligence.js";
+import enterpriseRouter from "./routes/enterprise.js";
+import translationRouter from "./routes/translation.js";
+import sponsoredAccessRouter from "./routes/sponsored-access.js";
+import partnerApiRouter from "./routes/partner-api.js";
+import curriculumMappingRouter from "./routes/curriculum-mapping.js";
+import dataOperationsRouter from "./routes/data-operations.js";
+import policyRouter from "./routes/policy.js";
+import voucherRedemptionRouter from "./routes/voucher-redemption.js";
+import { requireTenant } from "./middleware/tenant.js";
 
 const app = express();
 
@@ -135,6 +144,30 @@ app.use("/api/v1/adaptive-learning", adaptiveLearningRouter);
 
 // ── Learning Intelligence ────────────────────────────────────────────
 app.use("/api/v1/learning-intelligence", learningIntelligenceRouter);
+
+// ── Phase 12: Enterprise / Multi-Tenant ─────────────────────────────
+app.use("/api/v1/enterprise", enterpriseRouter);
+
+// ── Phase 12: Translation Workflow ──────────────────────────────────
+app.use("/api/v1/translations", translationRouter);
+
+// ── Phase 12: Partner API (tenant-scoped) ───────────────────────────
+app.use("/api/v1/partner-api", requireTenant, partnerApiRouter);
+
+// ── Phase 12: Sponsored Access & Vouchers ───────────────────────────
+app.use("/api/v1/sponsored-access", requireTenant, sponsoredAccessRouter);
+
+// ── Phase 12: Curriculum Mapping ────────────────────────────────────
+app.use("/api/v1/curriculum-mapping", curriculumMappingRouter);
+
+// ── Phase 12: Data Export/Import ────────────────────────────────────
+app.use("/api/v1/data-operations", requireTenant, dataOperationsRouter);
+
+// ── Phase 12: Policy & Consent ─────────────────────────────────────
+app.use("/api/v1/policies", policyRouter);
+
+// ── Phase 12: Voucher Redemption ───────────────────────────────────
+app.use("/api/v1/vouchers", voucherRedemptionRouter);
 
 // ── API documentation ─────────────────────────────────────────────────
 app.use("/api-docs", apiDocsRouter);

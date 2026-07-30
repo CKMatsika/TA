@@ -34,6 +34,9 @@ const links = [
   { to: "/specialist-insights", label: "Specialist Insights", mark: "27" },
   { to: "/admin-outcomes", label: "Admin Outcomes", mark: "28" },
   { to: "/notification-preferences", label: "Notif. Prefs", mark: "29" },
+  { to: "/enterprise-admin", label: "Enterprise Admin", mark: "30" },
+  { to: "/tenant-admin", label: "Tenant Admin", mark: "31" },
+  { to: "/translation-manager", label: "Translation Mgr", mark: "32" },
 ];
 
 export default function Sidebar() {

@@ -194,6 +194,9 @@ export interface CurriculumAuthority {
   id: string;
   name: string;
   code: string;
+  countryCode?: string;
+  authorityType?: CurriculumAuthorityType;
+  isActive?: boolean;
 }
 
 export interface CurriculumFramework {
@@ -961,4 +964,513 @@ export interface NotificationPreference {
   isEnabled: boolean;
   quietHoursStart?: string;
   quietHoursEnd?: string;
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// PHASE 12 — MULTI-COUNTRY, MULTI-TENANT & ENTERPRISE SCALE
+// ══════════════════════════════════════════════════════════════════════════
+
+export type TenantType =
+  | "GOVERNMENT_MINISTRY"
+  | "EXAMINATION_AUTHORITY"
+  | "NGO"
+  | "EDUCATION_FOUNDATION"
+  | "MOBILE_NETWORK_OPERATOR"
+  | "PUBLISHER"
+  | "DONOR_PROGRAMME"
+  | "PRIVATE_EDUCATION_PROVIDER"
+  | "DISTRICT_PROGRAMME"
+  | "NATIONAL_DEPLOYMENT";
+
+export type TenantStatus =
+  | "ACTIVE"
+  | "SUSPENDED"
+  | "DISABLED"
+  | "PENDING_SETUP";
+
+export type GeographicAreaType =
+  | "COUNTRY"
+  | "PROVINCE"
+  | "STATE"
+  | "REGION"
+  | "DISTRICT"
+  | "COUNTY"
+  | "MUNICIPALITY"
+  | "CONSTITUENCY"
+  | "CITY"
+  | "TOWN"
+  | "WARD";
+
+export type CurriculumAuthorityType =
+  | "NATIONAL"
+  | "EXAMINATION_BOARD"
+  | "INTERNATIONAL"
+  | "STATE"
+  | "REGIONAL";
+
+export type TranslationStatus =
+  | "DRAFT"
+  | "IN_PROGRESS"
+  | "TRANSLATOR_REVIEW"
+  | "LANGUAGE_REVIEW"
+  | "SUBJECT_REVIEW"
+  | "CHANGES_REQUESTED"
+  | "APPROVED"
+  | "PUBLISHED"
+  | "ARCHIVED";
+
+export type TranslationQualityStatus =
+  | "PENDING"
+  | "PASSED"
+  | "FAILED"
+  | "OUTDATED";
+
+export type CurriculumMappingType =
+  | "EQUIVALENT"
+  | "PARTIALLY_EQUIVALENT"
+  | "PREREQUISITE"
+  | "BROADER"
+  | "NARROWER"
+  | "NO_DIRECT_EQUIVALENT";
+
+export type WebhookEventType =
+  | "LEARNER_CREATED"
+  | "LEARNER_UPDATED"
+  | "SUBSCRIPTION_ACTIVATED"
+  | "SUBSCRIPTION_EXPIRED"
+  | "LESSON_PUBLISHED"
+  | "COMPETITION_COMPLETED"
+  | "CERTIFICATE_ISSUED"
+  | "REPORT_READY"
+  | "INTERVENTION_CREATED"
+  | "PAYMENT_COMPLETED"
+  | "PAYMENT_FAILED";
+
+export type WebhookDeliveryStatus =
+  | "PENDING"
+  | "DELIVERED"
+  | "FAILED"
+  | "RETRYING"
+  | "EXPIRED";
+
+export type VoucherStatus =
+  | "ACTIVE"
+  | "REDEEMED"
+  | "EXPIRED"
+  | "REVOKED"
+  | "DISABLED";
+
+export type ConsentType =
+  | "TERMS_OF_SERVICE"
+  | "PRIVACY_NOTICE"
+  | "PARENTAL_CONSENT"
+  | "CHILD_SAFETY"
+  | "AI_USE_DISCLOSURE"
+  | "ANALYTICS_CONSENT"
+  | "MARKETING_CONSENT"
+  | "RESEARCH_CONSENT"
+  | "ENTERPRISE_PROGRAMME_CONSENT";
+
+export type ConsentStatus =
+  | "ACCEPTED"
+  | "WITHDRAWN"
+  | "PENDING"
+  | "EXPIRED";
+
+export type SupportSessionStatus =
+  | "ACTIVE"
+  | "EXPIRED"
+  | "REVOKED";
+
+export type DataExportJobStatus =
+  | "PENDING"
+  | "PROCESSING"
+  | "COMPLETED"
+  | "FAILED"
+  | "EXPIRED";
+
+export type DataImportJobStatus =
+  | "PENDING"
+  | "VALIDATING"
+  | "PROCESSING"
+  | "COMPLETED"
+  | "FAILED"
+  | "ROLLED_BACK";
+
+// ── Country Configuration ───────────────────────────────────────────
+
+export interface CountryConfiguration {
+  id: string;
+  countryCode: string;
+  countryName: string;
+  defaultLanguage: string;
+  supportedLanguages: string[];
+  timezone: string;
+  currency: string;
+  currencySymbol: string;
+  academicYearStart?: string;
+  academicYearEnd?: string;
+  termCount: number;
+  privacyRequirements?: string;
+  contentReleaseRules?: string;
+  featureAvailability?: string;
+  legalNotices?: string;
+  supportEmail?: string;
+  isActive: boolean;
+}
+
+// ── Geographic Area ─────────────────────────────────────────────────
+
+export interface GeographicArea {
+  id: string;
+  countryCode: string;
+  type: GeographicAreaType;
+  parentId?: string;
+  parent?: GeographicArea;
+  children?: GeographicArea[];
+  code: string;
+  officialName: string;
+  altName?: string;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+// ── Curriculum Authority Config ─────────────────────────────────────
+
+// ── Tenant ─────────────────────────────────────────────────────────
+
+export interface Tenant {
+  id: string;
+  tenantType: TenantType;
+  countryCode: string;
+  organizationName: string;
+  organizationSlug: string;
+  status: TenantStatus;
+  isActive: boolean;
+  contactEmail?: string;
+  contactPhone?: string;
+  userLimit?: number;
+  storageLimitBytes?: number;
+  aiBudgetCents?: number;
+  dataRetentionDays: number;
+  featureFlags?: string;
+  branding?: TenantBranding;
+  memberships?: TenantMembership[];
+  entitlements?: TenantEntitlement[];
+}
+
+export interface TenantMembership {
+  id: string;
+  tenantId: string;
+  userId: string;
+  role: string;
+  isActive: boolean;
+}
+
+export interface TenantBranding {
+  id: string;
+  tenantId: string;
+  logoUrl?: string;
+  accentColor?: string;
+  loginMessage?: string;
+  supportContact?: string;
+  footerText?: string;
+  emailSenderName?: string;
+  reportHeader?: string;
+}
+
+export interface TenantEntitlement {
+  id: string;
+  tenantId: string;
+  feature: string;
+  isEnabled: boolean;
+  quota?: number;
+  quotaPeriod?: string;
+}
+
+// ── Integration Configuration ──────────────────────────────────────
+
+export interface IntegrationConfiguration {
+  id: string;
+  tenantId: string;
+  providerType: string;
+  providerName: string;
+  countryCode: string;
+  isEnabled: boolean;
+  configJson: string;
+  rateLimit?: number;
+  testMode: boolean;
+  healthStatus: string;
+}
+
+// ── Partner API ────────────────────────────────────────────────────
+
+export interface PartnerApiClient {
+  id: string;
+  tenantId: string;
+  name: string;
+  description?: string;
+  scopes: string;
+  isActive: boolean;
+  ipRestrictions?: string;
+  keys?: PartnerApiKey[];
+}
+
+export interface PartnerApiKey {
+  id: string;
+  clientId: string;
+  keyPrefix: string;
+  keyLastChars: string;
+  expiresAt?: string;
+  revokedAt?: string;
+  revokedReason?: string;
+  lastUsedAt?: string;
+}
+
+// ── Webhooks ───────────────────────────────────────────────────────
+
+export interface WebhookEndpoint {
+  id: string;
+  tenantId: string;
+  url: string;
+  events: string;
+  isActive: boolean;
+  description?: string;
+  maxRetries: number;
+  timeoutMs: number;
+  deliveries?: WebhookDelivery[];
+}
+
+export interface WebhookDelivery {
+  id: string;
+  endpointId: string;
+  eventType: string;
+  eventId: string;
+  status: WebhookDeliveryStatus;
+  statusCode?: number;
+  responseBody?: string;
+  attemptCount: number;
+  nextRetryAt?: string;
+  deliveredAt?: string;
+  failedAt?: string;
+}
+
+// ── Sponsored Access & Vouchers ────────────────────────────────────
+
+export interface SponsoredProgramme {
+  id: string;
+  tenantId: string;
+  name: string;
+  description?: string;
+  countryCode: string;
+  maxLearners?: number;
+  startDate?: string;
+  endDate?: string;
+  isActive: boolean;
+  vouchers?: AccessVoucher[];
+}
+
+export interface AccessVoucher {
+  id: string;
+  programmeId?: string;
+  tenantId: string;
+  codePrefix: string;
+  status: VoucherStatus;
+  maxRedemptions: number;
+  householdLimit?: number;
+  learnerLimit?: number;
+  startDate?: string;
+  expiryDate?: string;
+  campaign?: string;
+  sponsorRef?: string;
+  redemptions?: VoucherRedemption[];
+}
+
+export interface VoucherRedemption {
+  id: string;
+  voucherId: string;
+  householdId: string;
+  redeemedBy: string;
+  redeemedAt: string;
+  ipAddress?: string;
+  userAgent?: string;
+}
+
+// ── Curriculum Mapping ─────────────────────────────────────────────
+
+export interface CurriculumObjectiveMapping {
+  id: string;
+  sourceAuthorityId: string;
+  sourceObjectiveId: string;
+  targetAuthorityId: string;
+  targetObjectiveId: string;
+  mappingType: CurriculumMappingType;
+  confidence: number;
+  notes?: string;
+  reviewerId?: string;
+  approvalStatus: string;
+}
+
+// ── Learner Curriculum Transfer ────────────────────────────────────
+
+export interface LearnerCurriculumTransfer {
+  id: string;
+  studentId: string;
+  sourceAuthorityId: string;
+  sourceLevelId: string;
+  targetAuthorityId: string;
+  targetLevelId: string;
+  reason?: string;
+  previousProgress: string;
+  transitionPlan: string;
+  status: string;
+  parentReviewedAt?: string;
+  adminReviewedAt?: string;
+}
+
+// ── Translation Workflow ───────────────────────────────────────────
+
+export interface Translation {
+  id: string;
+  sourceLessonId: string;
+  sourceLocale: string;
+  targetLocale: string;
+  status: TranslationStatus;
+  contentJson: string;
+  aiDraftJson?: string;
+  qualityStatus: TranslationQualityStatus;
+  qualityChecks?: string;
+  sourceVersion: number;
+  translatedVersion: number;
+  translatorId?: string;
+  languageReviewerId?: string;
+  subjectReviewerId?: string;
+  publisherId?: string;
+  isOutdated: boolean;
+  publishedAt?: string;
+  versions?: TranslationVersion[];
+}
+
+export interface TranslationVersion {
+  id: string;
+  translationId: string;
+  version: number;
+  contentJson: string;
+  changeNotes?: string;
+  createdById: string;
+}
+
+export interface TranslationAssignment {
+  id: string;
+  translationId: string;
+  assigneeId: string;
+  role: string;
+  status: string;
+  dueAt?: string;
+  completedAt?: string;
+}
+
+// ── Terminology Glossary ───────────────────────────────────────────
+
+export interface TerminologyEntry {
+  id: string;
+  term: string;
+  language: string;
+  countryCode: string;
+  curriculumCode?: string;
+  subjectCode?: string;
+  approvedTranslation: string;
+  definition?: string;
+  usageNote?: string;
+  prohibitedTerms?: string;
+  reviewerId?: string;
+  version: number;
+  isActive: boolean;
+}
+
+// ── Policy & Consent ───────────────────────────────────────────────
+
+export interface PolicyDocument {
+  id: string;
+  tenantId?: string;
+  consentType: ConsentType;
+  version: number;
+  title: string;
+  content: string;
+  language: string;
+  effectiveDate: string;
+  isActive: boolean;
+  acceptances?: PolicyAcceptance[];
+}
+
+export interface PolicyAcceptance {
+  id: string;
+  policyId: string;
+  userId: string;
+  status: ConsentStatus;
+  acceptedAt: string;
+  withdrawnAt?: string;
+  ipAddress?: string;
+  userAgent?: string;
+  source: string;
+}
+
+// ── Support Access Sessions ────────────────────────────────────────
+
+export interface SupportAccessSession {
+  id: string;
+  tenantId: string;
+  grantedById: string;
+  grantedToId: string;
+  reason: string;
+  scope: string;
+  expiresAt: string;
+  revokedAt?: string;
+  revokedReason?: string;
+}
+
+// ── Tenant Audit Log ───────────────────────────────────────────────
+
+export interface TenantAuditLog {
+  id: string;
+  tenantId: string;
+  clientId?: string;
+  userId?: string;
+  action: string;
+  resource?: string;
+  details?: string;
+  ipAddress?: string;
+  severity: string;
+}
+
+// ── Data Export / Import Jobs ──────────────────────────────────────
+
+export interface DataExportJob {
+  id: string;
+  tenantId: string;
+  requestedBy: string;
+  exportType: string;
+  format: string;
+  filters: string;
+  status: DataExportJobStatus;
+  fileUrl?: string;
+  fileSize?: number;
+  expiresAt?: string;
+  errorMessage?: string;
+}
+
+export interface DataImportJob {
+  id: string;
+  tenantId: string;
+  requestedBy: string;
+  importType: string;
+  fileName: string;
+  fileSize: number;
+  rowCount?: number;
+  successCount?: number;
+  errorCount?: number;
+  errors?: string;
+  status: DataImportJobStatus;
+  dryRun: boolean;
+  errorMessage?: string;
 }

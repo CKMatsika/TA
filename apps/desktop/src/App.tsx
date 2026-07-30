@@ -31,6 +31,9 @@ import ParentIntelligence from "./pages/ParentIntelligence";
 import SpecialistInsights from "./pages/SpecialistInsights";
 import AdminOutcomes from "./pages/AdminOutcomes";
 import NotificationPreferences from "./pages/NotificationPreferences";
+import EnterpriseAdmin from "./pages/EnterpriseAdmin";
+import TenantAdmin from "./pages/TenantAdmin";
+import TranslationManager from "./pages/TranslationManager";
 
 function AppContent() {
   const { user, loading } = useAuth();
@@ -73,6 +76,9 @@ function AppContent() {
           <Route path="/specialist-insights" element={<SpecialistInsights />} />
           <Route path="/admin-outcomes" element={<AdminOutcomes />} />
           <Route path="/notification-preferences" element={<NotificationPreferences />} />
+          <Route path="/enterprise-admin" element={<EnterpriseAdmin />} />
+          <Route path="/tenant-admin" element={<TenantAdmin />} />
+          <Route path="/translation-manager" element={<TranslationManager />} />
         </Routes>
       </main>
     </div>
